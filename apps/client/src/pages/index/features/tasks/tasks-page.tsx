@@ -79,9 +79,16 @@ export function TasksPage() {
     const current = dragRef.current
     endDrag()
     setQuadrantDrop(undefined)
-    if (!current || current.status !== 'active' || tasks.busyId) return
+    if (!current || tasks.busyId) return
     const cell = TASK_QUADRANT_CELLS.find(item => item.key === key)
     if (!cell) return
+    // 从长期池拖进来：先领取成今日任务，再落到这一格。
+    if (current.status === 'pool') {
+      if (!(await tasks.claim(current.id))) return
+      await tasks.update(current.id, { isUrgent: cell.urgent, isImportant: cell.important })
+      return
+    }
+    if (current.status !== 'active') return
     await tasks.update(current.id, { isUrgent: cell.urgent, isImportant: cell.important })
   }
 
@@ -209,10 +216,6 @@ export function TasksPage() {
         onDragLeave={leaveTarget}
         onDrop={event => { event.preventDefault(); void dropInto('active') }}
       >
-        <div className='tasks-panel-heading'>
-          <div><span className='section-kicker'>今日</span></div>
-          <span className='tasks-count'>{tasks.active.length}</span>
-        </div>
         {dragging?.status === 'pool' && <div className='tasks-drop-hint'>移入想做</div>}
 
         {tasks.loading ? <p className='tasks-state'>正在读取任务…</p>

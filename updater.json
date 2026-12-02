@@ -1,11 +1,11 @@
 {
-    "version":  "0.5.0",
-    "notes":  "任务四象限与弹窗详情；手记工具栏收敛；保存链路补强。",
+    "version":  "0.5.1",
+    "notes":  "修复长期任务池拖进四象限；任务页去掉今日标题与总数、四象限铺满。",
     "pub_date":  "2026-11-16T02:37:31.693Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSOC9YNWtWNlM0U2VFRVhaMXdUbklVQm94V3FveHFLYzdFbklTM1NaL3h4VlVJWGNyOWdPSW92TTRwRC95bXlEVHN3RGVZZ0NqZnlqS05zY2czNjMzT1RYZ1dJM0tsbGc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1NzgyNzcxCWZpbGU6TXVyYW11cmFfMC41LjBfeDY0LXNldHVwLmV4ZQorMDVmMXUwT1FVd2l2NGxGZkJQeUQycTFka1RCYWZSSzBoTG5xZ3ZRTUY2cStyV0tBYjRLTUNNdlRJbkkyL0dGcHArSlRiVm44L3VkOWxXaU53SzNEUT09Cg==",
-                                             "url":  "https://gh-proxy.com/https://github.com/liukai-weibo/muramura/releases/download/v0.5.0/Muramura_0.5.0_x64-setup.exe"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSOC9YNWtWNlM0U1VKWk0wQkNCTXQ3c1N0cDVxNUtscFFyQVhqcUdka0lVMFlWRVJDaFNnTVRzRm1hOEIzNWFxSDFZUDY5VnFPTEJBTzg3K0hrcDhxaWtGNW8rSGQ2TUFNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjA4MjkyCWZpbGU6TXVyYW11cmFfMC41LjFfeDY0LXNldHVwLmV4ZQo2N3VRT1NLNjk3K1J2M2FvSzBaeFZCRDZVME0rQUxGWFYyR1ZZTkdRZFBQRlpmWDZZL3lUVnljVnNBRnRBaVg1QjQyMnI5RVdkamg4VDJxdDhkTWhDQT09Cg==",
+                                             "url":  "https://gh-proxy.com/https://github.com/liukai-weibo/muramura/releases/download/v0.5.1/Muramura_0.5.1_x64-setup.exe"
                                          }
                   }
 }
