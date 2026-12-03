@@ -1,4 +1,5 @@
 import { defineConfig, type UserConfigExport } from '@tarojs/cli'
+import fs from 'node:fs'
 import path from 'node:path'
 
 const sharedPackageSources = [
@@ -6,6 +7,29 @@ const sharedPackageSources = [
   path.resolve(__dirname, '../../../packages/contracts/src'),
   path.resolve(__dirname, '../../../packages/domain/src'),
 ]
+
+const galleryRoot = path.resolve(__dirname, '../public/gallery')
+
+/** 组件库演示页：开发时由 Vite 中间件直接返回，构建时作为独立文件写进 dist/gallery/index.html。 */
+function galleryStaticPlugin() {
+  return {
+    name: 'gallery-static',
+    configureServer(server: { middlewares: { use: (fn: (req: { url?: string }, res: { setHeader: (name: string, value: string) => void }, next: () => void) => void) => void } }) {
+      server.middlewares.use((req, res, next) => {
+        const pathname = decodeURIComponent((req.url ?? '/').split('?')[0] ?? '/')
+        if (!pathname.startsWith('/gallery/')) { next(); return }
+        const relative = pathname.slice('/gallery/'.length) || 'index.html'
+        const file = path.resolve(galleryRoot, relative)
+        if (!file.startsWith(galleryRoot) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { next(); return }
+        res.setHeader('content-type', file.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream')
+        fs.createReadStream(file).pipe(res as unknown as NodeJS.WritableStream)
+      })
+    },
+    generateBundle(this: { emitFile: (asset: { type: 'asset'; fileName: string; source: string }) => void }) {
+      this.emitFile({ type: 'asset', fileName: 'gallery/index.html', source: fs.readFileSync(path.join(galleryRoot, 'index.html'), 'utf8') })
+    },
+  }
+}
 
 const config: UserConfigExport<'vite'> = {
   projectName: 'knowledge-base',
@@ -29,7 +53,7 @@ const config: UserConfigExport<'vite'> = {
   sourceRoot: 'src',
   outputRoot: 'dist',
   framework: 'react',
-  compiler: 'vite',
+  compiler: { type: 'vite', vitePlugins: [galleryStaticPlugin()] },
   plugins: ['@tarojs/plugin-html'],
   alias: {
     '@knowledge-base/application': path.resolve(__dirname, '../../../packages/application/src'),

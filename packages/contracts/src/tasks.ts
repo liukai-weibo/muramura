@@ -5,6 +5,10 @@ export type TaskStatus = (typeof TASK_STATUSES)[number]
 export const TASK_VISIBLE_STATUSES = ['active', 'pool'] as const
 export type TaskVisibleStatus = (typeof TASK_VISIBLE_STATUSES)[number]
 
+export const TASK_SCOPES = ['work', 'life'] as const
+export type TaskScope = (typeof TASK_SCOPES)[number]
+export const TASK_SCOPE_LABELS: Record<TaskScope, string> = { work: '工作', life: '生活' }
+
 export const TASK_TITLE_MAX_LENGTH = 120
 export const TASK_DETAIL_MAX_LENGTH = 2000
 
@@ -14,6 +18,8 @@ export type TaskQuadrant = (typeof TASK_QUADRANTS)[number]
 export interface Task {
   id: string
   title: string
+  /** 工作 / 生活两套看板，各自独立。 */
+  scope: TaskScope
   /** 承接自哪一个已完成任务；仅「完成并派生下一步」创建的任务有值。 */
   parentTaskId?: string
   /** 四象限：紧急 × 重要。 */
@@ -39,6 +45,7 @@ export function taskQuadrant(task: Pick<Task, 'isUrgent' | 'isImportant'>): Task
 export interface TaskCreateInput {
   title: string
   bucket: TaskVisibleStatus
+  scope?: TaskScope
   parentTaskId?: string
   isUrgent?: boolean
   isImportant?: boolean
@@ -47,6 +54,7 @@ export interface TaskCreateInput {
 
 export interface TaskUpdateInput {
   title?: string
+  scope?: TaskScope
   detail?: string
   isUrgent?: boolean
   isImportant?: boolean
@@ -65,6 +73,10 @@ export interface TaskRepository {
 export interface TaskBackupStore {
   exportBackup(): Promise<Task[]>
   replaceBackup(tasks: Task[]): Promise<void>
+}
+
+export function isTaskScope(value: unknown): value is TaskScope {
+  return typeof value === 'string' && (TASK_SCOPES as readonly string[]).includes(value)
 }
 
 export function isTaskStatus(value: unknown): value is TaskStatus {

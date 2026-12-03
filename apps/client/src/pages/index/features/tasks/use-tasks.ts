@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { Task, TaskVisibleStatus } from '@knowledge-base/contracts'
+import type { Task, TaskScope, TaskVisibleStatus } from '@knowledge-base/contracts'
 import { apiClient } from '../../api-client'
 
 /** 完成后的三分钟内保留删除线，可撤销；之后从今日列表消失。 */
@@ -43,11 +43,11 @@ export function useTasks() {
     return () => window.clearInterval(timer)
   }, [])
 
-  const create = useCallback(async (title: string, bucket: TaskVisibleStatus, parentTaskId?: string, priority?: { isUrgent: boolean; isImportant: boolean }) => {
+  const create = useCallback(async (title: string, bucket: TaskVisibleStatus, parentTaskId?: string, priority?: { isUrgent: boolean; isImportant: boolean }, scope?: TaskScope) => {
     setCreating(true)
     setError('')
     try {
-      const task = await apiClient.createTask({ title: title.trim(), bucket, ...(parentTaskId ? { parentTaskId } : {}), ...(priority ?? {}) })
+      const task = await apiClient.createTask({ title: title.trim(), bucket, ...(parentTaskId ? { parentTaskId } : {}), ...(priority ?? {}), ...(scope ? { scope } : {}) })
       setTasks(list => [...list, task])
       return true
     } catch (cause) {
@@ -93,7 +93,7 @@ export function useTasks() {
     }
   }, [])
 
-  const update = useCallback(async (id: string, input: { title?: string; detail?: string; isUrgent?: boolean; isImportant?: boolean }) => {
+  const update = useCallback(async (id: string, input: { title?: string; detail?: string; isUrgent?: boolean; isImportant?: boolean; scope?: TaskScope }) => {
     setError('')
     try {
       const task = await apiClient.updateTask(id, input)
@@ -108,13 +108,14 @@ export function useTasks() {
   }, [])
 
   /** 只改本地状态，不动服务端：详情区输入时让列表立刻跟着变。 */
-  const patchLocal = useCallback((id: string, patch: { title?: string; detail?: string; isUrgent?: boolean; isImportant?: boolean }) => {
+  const patchLocal = useCallback((id: string, patch: { title?: string; detail?: string; isUrgent?: boolean; isImportant?: boolean; scope?: TaskScope }) => {
     const apply = (task: Task): Task => ({
       ...task,
       ...(patch.title !== undefined ? { title: patch.title } : {}),
       ...(patch.detail !== undefined ? { detail: patch.detail } : {}),
       ...(patch.isUrgent !== undefined ? { isUrgent: patch.isUrgent } : {}),
       ...(patch.isImportant !== undefined ? { isImportant: patch.isImportant } : {}),
+      ...(patch.scope !== undefined ? { scope: patch.scope } : {}),
     })
     setTasks(list => list.map(item => item.id === id ? apply(item) : item))
     setCompleted(list => list.map(item => item.id === id ? apply(item) : item))

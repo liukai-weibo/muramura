@@ -167,15 +167,48 @@
 
 /* 任务详情：默认折叠，点击任务后在下方展开 */
 .task-detail-backdrop { position: fixed; z-index: 96; inset: 0; display: flex; padding: 24px; align-items: center; justify-content: center; background: rgba(43, 40, 35, .28); }
-.task-detail-panel { display: flex; width: min(920px, 94vw); max-height: 86vh; flex-direction: column; gap: 12px; padding: 22px 24px 24px; box-sizing: border-box; border: 1px solid rgba(180, 138, 90, .3); border-radius: 22px; background: var(--cream-surface); box-shadow: 0 24px 60px rgba(60, 45, 30, .22); }
+.task-detail-panel { display: flex; width: min(1180px, 96vw); max-height: 92vh; flex-direction: column; gap: 14px; padding: 26px 32px 30px; box-sizing: border-box; border: 1px solid rgba(180, 138, 90, .3); border-radius: 22px; background: var(--cream-surface); box-shadow: 0 24px 60px rgba(60, 45, 30, .22); }
 .task-detail-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.task-detail-title { min-width: 160px; flex: 1 1 220px; padding: 6px 4px; border: 0; border-bottom: 1px solid transparent; background: transparent; color: var(--cream-ink); font-family: inherit; font-size: 15px; font-weight: 800; outline: none; }
+.task-detail-title { min-width: 200px; flex: 1 1 260px; padding: 6px 4px; border: 0; border-bottom: 1px solid transparent; background: transparent; color: var(--cream-ink); font-family: inherit; font-size: 15px; font-weight: 800; outline: none; }
 .task-detail-title:focus { border-bottom-color: rgba(180, 138, 90, .4); }
 .task-detail-status { min-width: 44px; color: var(--cream-hint); font-size: 11px; }
 .task-detail-status.is-failed { color: #ad5965; }
 .task-detail-close { padding: 4px 12px; border: 1px solid var(--cream-line); border-radius: 9999px; background: transparent; color: var(--cream-body); cursor: pointer; font-family: inherit; font-size: 11px; font-weight: 800; }
-.task-detail-body { width: 100%; flex: 1 1 auto; min-height: 240px; resize: none; padding: 10px 12px; box-sizing: border-box; resize: vertical; border: 1px solid var(--cream-line); border-radius: 12px; background: var(--cream-surface); color: var(--cream-body); font-family: inherit; font-size: 13px; line-height: 1.6; outline: none; }
+.task-detail-body { width: 100%; flex: 1 1 auto; min-height: 340px; padding: 12px 14px; box-sizing: border-box; resize: none; border: 1px solid var(--cream-line); border-radius: 12px; background: var(--cream-surface); color: var(--cream-body); font-family: inherit; font-size: 14px; line-height: 1.65; outline: none; }
 .task-detail-body:focus { border-color: rgba(180, 138, 90, .45); }
 .app-shell[data-color-theme='dark'] .task-detail-panel { background: #2f2b26; }
 .app-shell[data-color-theme='dark'] .task-detail-body { background: #262320; }
 @media (max-width: 720px) { .tasks-quadrants { grid-template-columns: minmax(0, 1fr); } }
+/* 工作 / 生活切换 + 四象限说明入口 */
+.tasks-mode-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 2px; }
+/* 工作 / 生活：复用 NutUI 的 Segmented，只把配色换成本项目的奶油色系。 */
+.tasks-mode-segmented.nut-segmented { height: 34px; padding: 3px; border: 1px solid var(--cream-line); border-radius: 9999px; background: var(--cream-soft-surface); }
+.tasks-mode-segmented .nut-segmented-item { height: 26px; padding: 0 18px; border-radius: 9999px; color: var(--cream-hint); font-family: inherit; font-size: 12.5px; font-weight: 700; }
+.tasks-mode-segmented .nut-segmented-item-active { background: var(--cream-surface); color: var(--cream-ink); box-shadow: 0 1px 5px rgba(120, 90, 60, .14); }
+.tasks-guide-button { padding: 5px 12px; border: 1px solid var(--cream-line); border-radius: 9999px; background: transparent; color: var(--cream-hint); cursor: pointer; font-family: inherit; font-size: 12px; }
+.tasks-guide-button:hover { border-color: rgba(180, 138, 90, .45); color: #8a6234; }
+.task-detail-scope { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid var(--cream-line); border-radius: 9999px; }
+.task-detail-scope button { padding: 3px 10px; border: 0; border-radius: 9999px; background: transparent; color: var(--cream-hint); cursor: pointer; font-family: inherit; font-size: 11px; }
+.task-detail-scope button.is-selected { background: rgba(201, 160, 106, .16); color: #8a6234; font-weight: 700; }
+
+/* 四象限说明弹层 */
+.task-guide-backdrop { position: fixed; z-index: 97; inset: 0; display: flex; padding: 24px; align-items: center; justify-content: center; background: rgba(43, 40, 35, .3); }
+.task-guide-panel { display: flex; width: min(760px, 94vw); max-height: 88vh; flex-direction: column; gap: 16px; overflow: auto; padding: 24px 26px 26px; box-sizing: border-box; border: 1px solid rgba(180, 138, 90, .3); border-radius: 22px; background: var(--cream-surface); box-shadow: 0 24px 60px rgba(60, 45, 30, .22); }
+.task-guide-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.task-guide-head h2 { margin: 2px 0 0; color: var(--cream-ink); font-size: 20px; font-weight: 850; }
+.task-guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.task-guide-cell { display: flex; min-height: 76px; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 14px; color: var(--cream-ink); font-size: 12px; }
+.task-guide-cell span { font-size: 20px; }
+.task-guide-cell small { color: var(--cream-hint); font-size: 11px; }
+.task-guide-cell.is-urgent-important { background: linear-gradient(150deg, #FBEDE9, #F7E3DE); }
+.task-guide-cell.is-important { background: linear-gradient(150deg, #F4F1E4, #EFEBD8); }
+.task-guide-cell.is-urgent { background: linear-gradient(150deg, #F1EFE6, #EAE7DA); }
+.task-guide-cell.is-normal { background: linear-gradient(150deg, #EEF1EC, #E7ECE4); }
+.task-guide-list { display: flex; margin: 0; padding: 0; flex-direction: column; gap: 10px; list-style: none; }
+.task-guide-list li { display: flex; gap: 10px; align-items: flex-start; }
+.task-guide-emoji { flex: 0 0 auto; font-size: 18px; line-height: 1.4; }
+.task-guide-list b { color: var(--cream-ink); font-size: 13px; }
+.task-guide-list p { margin: 2px 0 0; color: var(--cream-body); font-size: 12.5px; line-height: 1.6; }
+.task-guide-foot { margin: 0; padding-top: 8px; border-top: 1px solid var(--cream-line); color: var(--cream-hint); font-size: 12px; }
+.app-shell[data-color-theme='dark'] .task-guide-panel { background: #2f2b26; }
+@media (max-width: 720px) { .task-guide-grid { grid-template-columns: minmax(0, 1fr); } }

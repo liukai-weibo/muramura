@@ -6,6 +6,7 @@ import { runInMySqlTransaction } from './index'
 type TaskRow = RowDataPacket & {
   id: string
   title: string
+  scope: string
   parent_task_id: string | null
   is_urgent: number
   is_important: number
@@ -16,7 +17,7 @@ type TaskRow = RowDataPacket & {
   updated_at: string | Date
 }
 
-const TASK_COLUMNS = 'id, title, parent_task_id, is_urgent, is_important, detail, status, completed_at, created_at, updated_at'
+const TASK_COLUMNS = 'id, title, scope, parent_task_id, is_urgent, is_important, detail, status, completed_at, created_at, updated_at'
 
 const iso = (value: string | Date): string => {
   if (value instanceof Date) return value.toISOString()
@@ -28,6 +29,7 @@ const sqlDate = (value: string): string => value.replace('T', ' ').replace('Z', 
 const mapTask = (row: TaskRow): Task => ({
   id: row.id,
   title: row.title,
+  scope: row.scope === 'life' ? 'life' : 'work',
   ...(row.parent_task_id ? { parentTaskId: row.parent_task_id } : {}),
   isUrgent: Boolean(row.is_urgent),
   isImportant: Boolean(row.is_important),
@@ -69,11 +71,11 @@ export class MySqlTaskRepository implements TaskRepository, TaskBackupStore {
     const id = crypto.randomUUID()
     const now = new Date().toISOString()
     await this.pool.execute(
-      'INSERT INTO tasks (id, owner_user_id, title, parent_task_id, is_urgent, is_important, detail, status, completed_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)',
-      [id, this.scope.userId, input.title, input.parentTaskId ?? null, input.isUrgent ? 1 : 0, input.isImportant === false ? 0 : 1, input.detail ?? null, input.bucket, sqlDate(now), sqlDate(now)],
+      'INSERT INTO tasks (id, owner_user_id, title, scope, parent_task_id, is_urgent, is_important, detail, status, completed_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)',
+      [id, this.scope.userId, input.title, input.scope === 'life' ? 'life' : 'work', input.parentTaskId ?? null, input.isUrgent ? 1 : 0, input.isImportant === false ? 0 : 1, input.detail ?? null, input.bucket, sqlDate(now), sqlDate(now)],
     )
     return {
-      id, title: input.title,
+      id, title: input.title, scope: input.scope === 'life' ? 'life' : 'work',
       ...(input.parentTaskId ? { parentTaskId: input.parentTaskId } : {}),
       isUrgent: Boolean(input.isUrgent),
       isImportant: input.isImportant !== false,
@@ -86,6 +88,7 @@ export class MySqlTaskRepository implements TaskRepository, TaskBackupStore {
     const sets: string[] = []
     const params: Array<string | number | null> = []
     if (input.title !== undefined) { sets.push('title = ?'); params.push(input.title) }
+    if (input.scope !== undefined) { sets.push('scope = ?'); params.push(input.scope) }
     // 详情清空写 NULL，避免留下空字符串与「没填」两种语义。
     if (input.detail !== undefined) { sets.push('detail = ?'); params.push(input.detail.trim() ? input.detail : null) }
     if (input.isUrgent !== undefined) { sets.push('is_urgent = ?'); params.push(input.isUrgent ? 1 : 0) }
@@ -124,11 +127,12 @@ export class MySqlTaskRepository implements TaskRepository, TaskBackupStore {
       await connection.execute('DELETE FROM tasks WHERE owner_user_id = ?', [this.scope.userId])
       for (const task of tasks) {
         await connection.execute(
-          'INSERT INTO tasks (id, owner_user_id, title, parent_task_id, is_urgent, is_important, detail, status, completed_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          'INSERT INTO tasks (id, owner_user_id, title, scope, parent_task_id, is_urgent, is_important, detail, status, completed_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
           [
             task.id,
             this.scope.userId,
             task.title,
+            task.scope === 'life' ? 'life' : 'work',
             task.parentTaskId ?? null,
             task.isUrgent ? 1 : 0,
             task.isImportant ? 1 : 0,

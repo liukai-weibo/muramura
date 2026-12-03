@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { Task } from '@knowledge-base/contracts'
-import { TASK_DETAIL_MAX_LENGTH, TASK_TITLE_MAX_LENGTH } from '@knowledge-base/contracts'
+import type { Task, TaskScope } from '@knowledge-base/contracts'
+import { TASK_DETAIL_MAX_LENGTH, TASK_SCOPE_LABELS, TASK_TITLE_MAX_LENGTH } from '@knowledge-base/contracts'
 
 interface TaskDraft {
   title: string
@@ -24,12 +24,14 @@ const sameDraft = (left: TaskDraft, right: TaskDraft): boolean =>
  * 点击任务后在下方展开的详情：标题就是任务名，正文是任务详情。
  * 一次只展开一个；输入 800ms 防抖保存，切换/收起时先落盘。
  */
-export function TaskDetailPanel({ task, onClose, onSave, onPreview }: {
+export function TaskDetailPanel({ task, onClose, onSave, onPreview, onScopeChange }: {
   task: Task
   onClose: () => void
   onSave: (patch: { title?: string; detail?: string; isUrgent?: boolean; isImportant?: boolean }) => Promise<Task | undefined>
   /** 输入时先把改动同步给列表，不等网络往返。 */
   onPreview: (patch: { title?: string }) => void
+  /** 在工作/生活两套看板之间移动这条任务。 */
+  onScopeChange: (scope: TaskScope) => void
 }) {
   const [draft, setDraft] = useState<TaskDraft>(() => draftOf(task))
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle')
@@ -122,6 +124,15 @@ export function TaskDetailPanel({ task, onClose, onSave, onPreview }: {
       <span className={`task-detail-status is-${status}`} role='status'>
         {status === 'saving' ? '保存中…' : status === 'saved' ? '已保存' : status === 'failed' ? '保存失败' : ''}
       </span>
+      <div className='task-detail-scope' role='group' aria-label='工作 / 生活'>
+        {(['work', 'life'] as const).map(item => <button
+          key={item}
+          type='button'
+          className={task.scope === item ? 'is-selected' : ''}
+          aria-pressed={task.scope === item}
+          onClick={() => onScopeChange(item)}
+        >{TASK_SCOPE_LABELS[item]}</button>)}
+      </div>
       <button type='button' className='task-detail-close' aria-label='关闭详情' onClick={close}>关闭</button>
     </header>
     <textarea

@@ -1,11 +1,14 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { DragEvent as ReactDragEvent, MouseEvent as ReactMouseEvent } from 'react'
-import type { Task, TaskQuadrant, TaskStatus } from '@knowledge-base/contracts'
+import type { Task, TaskQuadrant, TaskScope, TaskStatus } from '@knowledge-base/contracts'
 import { taskQuadrant } from '@knowledge-base/contracts'
 import { useTasks } from './use-tasks'
 import { TaskInlineCreate } from './task-inline-create'
 import { TaskDeriveSheet } from './task-derive-sheet'
 import { TaskDetailPanel } from './task-detail-panel'
+import { TaskQuadrantGuide } from './task-quadrant-guide'
+import Segmented from '@nutui/nutui-react-taro/dist/es/packages/segmented/index.js'
+import '@nutui/nutui-react-taro/dist/es/packages/segmented/style/style.css'
 import { taskTintClass } from './task-colors'
 import './tasks-page.scss'
 
@@ -28,8 +31,13 @@ interface DraggingTask {
   status: TaskStatus
 }
 
+const SCOPE_KEY = 'marumaru.tasks-scope.v1'
+
 export function TasksPage() {
   const tasks = useTasks()
+  const [scope, setScope] = useState<TaskScope>(() => window.localStorage.getItem(SCOPE_KEY) === 'life' ? 'life' : 'work')
+  const [guideOpen, setGuideOpen] = useState(false)
+  useEffect(() => { window.localStorage.setItem(SCOPE_KEY, scope) }, [scope])
   const [completedOpen, setCompletedOpen] = useState(false)
   const [deriving, setDeriving] = useState<Task>()
   const [selectedId, setSelectedId] = useState<string>()
@@ -59,6 +67,10 @@ export function TasksPage() {
     return parent ? parent.title : '上一步'
   }
 
+  const activeTasks = tasks.active.filter(task => task.scope === scope)
+  const poolTasks = tasks.pool.filter(task => task.scope === scope)
+  const completedTasks = tasks.completed.filter(task => task.scope === scope)
+  const recentTasks = tasks.recent.filter(item => item.task.scope === scope)
   const selectedTask = [...tasks.active, ...tasks.pool].find(task => task.id === selectedId)
 
   /** 拖拽刚结束的一次 click 是拖出来的，不该顺带展开详情。 */
@@ -70,7 +82,7 @@ export function TasksPage() {
 
   const deriveNext = async (title: string, bucket: 'active' | 'pool') => {
     if (!deriving) return false
-    const ok = await tasks.create(title, bucket, deriving.id)
+    const ok = await tasks.create(title, bucket, deriving.id, undefined, deriving.scope)
     return ok
   }
 
@@ -97,7 +109,7 @@ export function TasksPage() {
     const title = addingTitle.trim()
     if (!cell || !title || addingBusy) return
     setAddingBusy(true)
-    const ok = await tasks.create(title, 'active', undefined, { isUrgent: cell.urgent, isImportant: cell.important })
+    const ok = await tasks.create(title, 'active', undefined, { isUrgent: cell.urgent, isImportant: cell.important }, scope)
     setAddingBusy(false)
     if (ok) { setAddingTitle(''); setAddingQuadrant(undefined) }
   }
@@ -141,7 +153,7 @@ export function TasksPage() {
   }
 
   const completedEntry = <button type='button' className='tasks-completed-entry' onClick={() => setCompletedOpen(true)}>
-    已完成 <span>{tasks.completed.length}</span>
+    已完成 <span>{completedTasks.length}</span>
   </button>
 
   const completedPanel = completedOpen && <div className='tasks-completed-backdrop' role='dialog' aria-modal='true' aria-label='已完成任务' onClick={() => setCompletedOpen(false)}>
@@ -150,10 +162,10 @@ export function TasksPage() {
         <div><span className='section-kicker'>归档</span><h2>已完成</h2></div>
         <button type='button' className='tasks-completed-close' aria-label='关闭' onClick={() => setCompletedOpen(false)}>✕</button>
       </div>
-      {tasks.completed.length === 0
+      {completedTasks.length === 0
         ? <p className='tasks-state'>还没有已完成的任务。</p>
         : <div className='tasks-completed-list'>
-          {tasks.completed.map((task: Task) => <div key={task.id} className={`tasks-completed-row ${taskTintClass(task.id)}`}>
+          {completedTasks.map((task: Task) => <div key={task.id} className={`tasks-completed-row ${taskTintClass(task.id)}`}>
             <button type='button' role='checkbox' aria-checked={true} aria-label={`取消完成：${task.title}`}
               className='tasks-check is-checked' disabled={Boolean(tasks.busyId)} onClick={() => void tasks.restore(task.id)}><span /></button>
             <span className='tasks-completed-title'>{task.title}{originOf(task) && <span className='tasks-row-origin'>承接：{originOf(task)}</span>}</span>
@@ -216,14 +228,23 @@ export function TasksPage() {
         onDragLeave={leaveTarget}
         onDrop={event => { event.preventDefault(); void dropInto('active') }}
       >
+        <div className='tasks-mode-bar'>
+          <Segmented
+            className='tasks-mode-segmented'
+            options={[{ label: '工作', value: 'work' }, { label: '生活', value: 'life' }]}
+            value={scope}
+            onChange={value => setScope(value === 'life' ? 'life' : 'work')}
+          />
+          <button type='button' className='tasks-guide-button' aria-label='四象限说明' onClick={() => setGuideOpen(true)}>? 四象限怎么用</button>
+        </div>
         {dragging?.status === 'pool' && <div className='tasks-drop-hint'>移入想做</div>}
 
         {tasks.loading ? <p className='tasks-state'>正在读取任务…</p>
           : <div className='tasks-quadrants'>
             {TASK_QUADRANT_CELLS.map(cell => {
               // 刚完成的也留在原格里，勾掉后仍能接「下一步」，3 分钟后自动消失。
-              const recentList = tasks.recent.filter(item => taskQuadrant(item.task) === cell.key).map(item => item.task)
-              const activeList = tasks.active.filter(task => taskQuadrant(task) === cell.key)
+              const recentList = recentTasks.filter(item => taskQuadrant(item.task) === cell.key).map(item => item.task)
+              const activeList = activeTasks.filter(task => taskQuadrant(task) === cell.key)
               const empty = recentList.length === 0 && activeList.length === 0
               return <div
                 key={cell.key}
@@ -280,6 +301,7 @@ export function TasksPage() {
           onClose={() => setSelectedId(undefined)}
           onSave={patch => tasks.update(selectedTask.id, patch)}
           onPreview={patch => tasks.patchLocal(selectedTask.id, patch)}
+          onScopeChange={next => { tasks.patchLocal(selectedTask.id, { scope: next }); void tasks.update(selectedTask.id, { scope: next }) }}
         />}
       </section>
     </div>
@@ -304,17 +326,17 @@ export function TasksPage() {
     >
       <div className='tasks-panel-heading'>
         <div><span className='section-kicker'>长期</span><h2>任务池</h2></div>
-        <span className='tasks-count'>{tasks.pool.length}</span>
+        <span className='tasks-count'>{poolTasks.length}</span>
       </div>
       {dragging?.status === 'active' && <div className='tasks-drop-hint'>移入长期任务</div>}
-      <TaskInlineCreate bucket='pool' onCreate={tasks.create} />
+      <TaskInlineCreate bucket='pool' onCreate={(title, bucket) => tasks.create(title, bucket, undefined, undefined, scope)} />
 
       {tasks.loading ? <p className='tasks-state'>正在读取任务…</p>
-        : tasks.pool.length === 0 ? <div className='tasks-empty'>
+        : poolTasks.length === 0 ? <div className='tasks-empty'>
           <p>任务池是空的。把不急着今天做的事先存到这里。</p>
         </div>
           : <div className='tasks-list'>
-            {tasks.pool.map(task => <div
+            {poolTasks.map(task => <div
               key={task.id}
               className={`tasks-row is-pool-row ${taskTintClass(task.id)} ${dragging?.id === task.id ? 'is-dragging' : ''}`}
               draggable
@@ -341,6 +363,7 @@ export function TasksPage() {
     {tasks.error && <p className='tasks-error' role='status'>{tasks.error}</p>}
     {completedEntry}
     {completedPanel}
+    {guideOpen && <TaskQuadrantGuide onClose={() => setGuideOpen(false)} />}
     {deriving && <TaskDeriveSheet
       parent={deriving}
       busy={Boolean(tasks.busyId)}

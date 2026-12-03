@@ -1,5 +1,5 @@
 import { z, createRoute } from '@hono/zod-openapi'
-import { TASK_VISIBLE_STATUSES } from '@knowledge-base/contracts'
+import { TASK_SCOPES, TASK_VISIBLE_STATUSES } from '@knowledge-base/contracts'
 import { requireJson } from '../http'
 import { requireServices } from '../auth-middleware'
 import { ApiError } from '../errors'
@@ -8,6 +8,7 @@ import { commonErrorResponses, createOpenApiApp, jsonSuccess } from '../openapi'
 const taskSchema = z.object({
   id: z.string(),
   title: z.string(),
+  scope: z.enum(TASK_SCOPES),
   status: z.enum(['active', 'pool', 'completed']),
   parentTaskId: z.string().optional(),
   isUrgent: z.boolean(),
@@ -21,6 +22,7 @@ const taskSchema = z.object({
 const taskCreateSchema = z.object({
   title: z.string().min(1).max(120),
   bucket: z.enum(TASK_VISIBLE_STATUSES).optional(),
+  scope: z.enum(TASK_SCOPES).optional(),
   parentTaskId: z.string().min(1).optional(),
   isUrgent: z.boolean().optional(),
   isImportant: z.boolean().optional(),
@@ -29,6 +31,7 @@ const taskCreateSchema = z.object({
 
 const taskUpdateSchema = z.object({
   title: z.string().min(1).max(120).optional(),
+  scope: z.enum(TASK_SCOPES).optional(),
   detail: z.string().max(2000).optional(),
   isUrgent: z.boolean().optional(),
   isImportant: z.boolean().optional(),

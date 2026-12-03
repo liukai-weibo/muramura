@@ -6,7 +6,7 @@ import type {
   TaskRepository,
   TaskVisibleStatus,
 } from '@knowledge-base/contracts'
-import { TASK_DETAIL_MAX_LENGTH, TASK_TITLE_MAX_LENGTH, isVisibleTaskStatus } from '@knowledge-base/contracts'
+import { TASK_DETAIL_MAX_LENGTH, TASK_TITLE_MAX_LENGTH, isTaskScope, isVisibleTaskStatus } from '@knowledge-base/contracts'
 import { BusinessError } from '@knowledge-base/domain'
 import { safeAuditRecord } from './audit'
 
@@ -46,7 +46,7 @@ export class TaskApplicationService {
     return this.repository.list()
   }
 
-  async create(input: { title?: unknown; bucket?: unknown; parentTaskId?: unknown; isUrgent?: unknown; isImportant?: unknown }): Promise<Task> {
+  async create(input: { title?: unknown; bucket?: unknown; parentTaskId?: unknown; isUrgent?: unknown; isImportant?: unknown; scope?: unknown }): Promise<Task> {
     const bucket: TaskVisibleStatus = isVisibleTaskStatus(input.bucket) ? input.bucket : 'active'
     const parentTaskId = typeof input.parentTaskId === 'string' && input.parentTaskId.trim() ? input.parentTaskId.trim() : undefined
     if (parentTaskId) {
@@ -60,13 +60,14 @@ export class TaskApplicationService {
       ...(parentTaskId ? { parentTaskId } : {}),
       ...(typeof input.isUrgent === 'boolean' ? { isUrgent: input.isUrgent } : {}),
       ...(typeof input.isImportant === 'boolean' ? { isImportant: input.isImportant } : {}),
+      ...(isTaskScope(input.scope) ? { scope: input.scope } : {}),
     } satisfies TaskCreateInput)
     await audit(this.auditRecorder, 'create', task)
     return task
   }
 
   /** 改标题、详情或四象限，只写传进来的字段。 */
-  async update(id: string, input: { title?: unknown; detail?: unknown; isUrgent?: unknown; isImportant?: unknown }): Promise<Task> {
+  async update(id: string, input: { title?: unknown; detail?: unknown; isUrgent?: unknown; isImportant?: unknown; scope?: unknown }): Promise<Task> {
     await this.requireTask(id)
     const patch: TaskUpdateInput = {}
     if (input.title !== undefined) patch.title = requireTitle(input.title)
@@ -82,6 +83,10 @@ export class TaskApplicationService {
     if (input.isImportant !== undefined) {
       if (typeof input.isImportant !== 'boolean') throw invalid('重要标记无效')
       patch.isImportant = input.isImportant
+    }
+    if (input.scope !== undefined) {
+      if (!isTaskScope(input.scope)) throw invalid('工作/生活分类无效')
+      patch.scope = input.scope
     }
     if (Object.keys(patch).length === 0) throw invalid('没有要修改的内容')
     const updated = await this.repository.update(id, patch)

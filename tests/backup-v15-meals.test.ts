@@ -43,7 +43,7 @@ const baseCollections = {
 describe('backup V15 meals', () => {
   it('exports version 15 with meals that no longer carry satiety', async () => {
     const backup = await service(stubMeals([meal]).store).createBackup()
-    expect(backup.version).toBe(16)
+    expect(backup.version).toBe(18)
     const exported = (backup as unknown as { data: { mealEntries: Array<Record<string, unknown>> } }).data.mealEntries
     expect(exported).toHaveLength(1)
     expect(exported[0]).not.toHaveProperty('feeling')
@@ -56,7 +56,7 @@ describe('backup V15 meals', () => {
       data: { ...baseCollections, mealEntries: [{ ...meal, feeling: 7 }] },
     }
     const parsed = service(stubMeals().store).parseAndValidate(JSON.stringify(legacy))
-    expect(parsed.version).toBe(16)
+    expect(parsed.version).toBe(18)
     const entries = (parsed as unknown as { data: { mealEntries: Array<Record<string, unknown>> } }).data.mealEntries
     expect(entries[0]).toMatchObject({ id: 'meal-1', content: '凉菜' })
     expect(entries[0]).not.toHaveProperty('feeling')

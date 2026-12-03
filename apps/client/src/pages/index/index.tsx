@@ -2307,8 +2307,6 @@ const [dietProfileOpen, setDietProfileOpen] = useState(false)
 
   const openPrimaryModule = (target: PrimaryModule) => {
     if (primaryModule === 'dailyNotes' && target !== 'dailyNotes') {
-      // 离开手记再回来时默认回到时间轴，不保留上次停在文本视图的偏好。
-      try { window.localStorage.setItem('marumaru.daily-note-view.v2', 'timeline') } catch { /* 偏好写入失败不影响切换 */ }
       // 先把手记里未落盘的改动发出去，再卸载页面，避免切模块时丢字。
       const pending = dailyNoteFlushRef.current?.() ?? Promise.resolve(true)
       void pending.finally(() => {
@@ -2538,6 +2536,7 @@ const [dietProfileOpen, setDietProfileOpen] = useState(false)
         </View>}
         {primaryModule === 'me' && <View className='fast-ui-tabs' role='tablist'>
           {([['profile', '账户'], ['insights', '观察'], ['storage', '数据工具'], ...(isAdministrator && !managementAccessDenied ? [['administration', '管理区域'] as [MyTab, string]] : []), ...(isAdministrator && !managementAccessDenied ? [['aiConfiguration', 'AI 参数'] as [MyTab, string]] : []), ...(isPlatformAdministrator && !managementAccessDenied ? [['audit', '安全审计'] as [MyTab, string]] : [])] as Array<[MyTab, string]>).map(([tab, label]) => <View key={tab} className={`fast-ui-tab ${myTab === tab ? 'active' : ''}`} role='tab' aria-selected={myTab === tab} onClick={() => openMyTab(tab)}><Text>{label}</Text></View>)}
+          {isAdministrator && !managementAccessDenied && <View className='fast-ui-tab' role='tab' aria-selected={false} onClick={() => { const url = 'gallery/index.html'; const opened = window.open(url, '_blank'); if (!opened) window.location.assign(url) }}><Text>组件库</Text></View>}
         </View>}
 
         <View className={`page ${primaryModule === 'dailyNotes' ? 'daily-notes-page-shell' : ''}`}>
@@ -2570,7 +2569,7 @@ const [dietProfileOpen, setDietProfileOpen] = useState(false)
           onEditHomeAiCard={(card) => { setHomeAiCardEditor({ card }); setHomeAiCardEditorError('') }}
           onAddHomeAiCard={() => { setHomeAiCardEditor({}); setHomeAiCardEditorError('') }}
         />}
-        {dailyNotesMounted && <View className={`module-retained ${primaryModule === 'dailyNotes' ? '' : 'module-retained-hidden'}`}><DailyNotesPage onFlushReady={(flush) => { dailyNoteFlushRef.current = flush }} /></View>}
+        {dailyNotesMounted && <View className={`module-retained ${primaryModule === 'dailyNotes' ? '' : 'module-retained-hidden'}`}><DailyNotesPage active={primaryModule === 'dailyNotes'} onFlushReady={(flush) => { dailyNoteFlushRef.current = flush }} /></View>}
         {primaryModule === 'tasks' && <TasksPage />}
         {(moodMounted && primaryModule === 'workbench' && workbenchTab === 'mood') && <View className='module-retained'><MoodPage colorTheme={colorTheme} /></View>}
         {(mealsMounted && primaryModule === 'workbench' && workbenchTab === 'meals') && <View className='module-retained'><MealsPage /></View>}

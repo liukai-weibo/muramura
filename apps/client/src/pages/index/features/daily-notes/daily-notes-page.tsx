@@ -20,14 +20,13 @@ import { SLEEP_LOAD_DAYS, useSleep } from './sleep/use-sleep'
 import { sleepShadeWindows } from './sleep/sleep-timeline-shade'
 
 /** 右侧 AI 复盘面板已隐藏，宽度让给时间轴；面板组件本身保留，随时能接回来。 */
-export interface DailyNotesPageProps { onFlushReady: (flush: () => Promise<boolean>) => void }
+export interface DailyNotesPageProps {
+  onFlushReady: (flush: () => Promise<boolean>) => void
+  /** 手记模块当前是否可见；重新进入时视图要回到时间轴。 */
+  active?: boolean
+}
 
 type NoteView = 'text' | 'timeline'
-/** v2：默认改成时间轴，旧键里残留的「文本」偏好不会把用户钉在文本视图。 */
-const viewStorageKey = 'marumaru.daily-note-view.v2'
-const readView = (): NoteView => {
-  try { return window.localStorage.getItem(viewStorageKey) === 'text' ? 'text' : 'timeline' } catch { return 'timeline' }
-}
 
 const visualDailyNoteEmojis = ['🌱', '☀️', '🌙', '🍵', '✨', '🌿', '🫧', '🪴', '📝', '🎈', '🌼', '🍀']
 const dailyNoteStatusEmojiStorageKey = 'marumaru.daily-note-status-emoji'
@@ -49,7 +48,7 @@ const dailyNoteEmoji = (date: string) => {
   return dailyNoteEmojis[hash % dailyNoteEmojis.length]!
 }
 
-export function DailyNotesPage({ onFlushReady }: DailyNotesPageProps) {
+export function DailyNotesPage({ onFlushReady, active = true }: DailyNotesPageProps) {
   const controller = useDailyNoteEntries()
   const {
     notes, current, selectedId, noteDate, entries, rows, loading, saveState, saveError, notice, dirty,
@@ -58,7 +57,9 @@ export function DailyNotesPage({ onFlushReady }: DailyNotesPageProps) {
     createEntryAt, moveEntry, clearAll,
   } = controller
 
-  const [view, setView] = useState<NoteView>(readView)
+  const [view, setView] = useState<NoteView>('timeline')
+  // 每次重新进入手记模块都回到时间轴；不在本地记住文本视图。
+  useEffect(() => { if (active) setView('timeline') }, [active])
   const [weatherOpen, setWeatherOpen] = useState(false)
   const weather = useWeather()
   const sleep = useSleep()
@@ -176,7 +177,6 @@ export function DailyNotesPage({ onFlushReady }: DailyNotesPageProps) {
     if (next === view) return
     if (!(await flush())) return
     setView(next)
-    try { window.localStorage.setItem(viewStorageKey, next) } catch { /* 记住视图偏好失败不影响使用 */ }
     // 两个视图共用一份条目：切换时按服务端结果重建文本行，
     // 否则在时间轴上补录／拖拽后的改动不会出现在文本视图里。
     if (selectedId) await reloadNote(selectedId)

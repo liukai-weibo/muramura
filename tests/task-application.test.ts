@@ -13,11 +13,12 @@ class StubTaskRepository implements TaskRepository {
     return [...this.tasks.values()].filter(task => task.status === 'completed')
   }
   async get(id: string): Promise<Task | undefined> { return this.tasks.get(id) }
-  async create(input: { title: string; bucket: 'active' | 'pool'; parentTaskId?: string; isUrgent?: boolean; isImportant?: boolean }): Promise<Task> {
+  async create(input: { title: string; bucket: 'active' | 'pool'; parentTaskId?: string; isUrgent?: boolean; isImportant?: boolean; scope?: 'work' | 'life' }): Promise<Task> {
     const now = new Date().toISOString()
     const task: Task = {
       id: `task-${++this.sequence}`, title: input.title, status: input.bucket,
       ...(input.parentTaskId ? { parentTaskId: input.parentTaskId } : {}),
+      scope: input.scope === 'life' ? 'life' : 'work',
       isUrgent: Boolean(input.isUrgent), isImportant: input.isImportant !== false,
       createdAt: now, updatedAt: now,
     }
@@ -33,7 +34,7 @@ class StubTaskRepository implements TaskRepository {
     this.tasks.set(id, next)
     return next
   }
-  async update(id: string, input: { title?: string; detail?: string; isUrgent?: boolean; isImportant?: boolean }): Promise<Task | undefined> {
+  async update(id: string, input: { title?: string; detail?: string; isUrgent?: boolean; isImportant?: boolean; scope?: 'work' | 'life' }): Promise<Task | undefined> {
     const task = this.tasks.get(id)
     if (!task) return undefined
     const next: Task = {
@@ -42,6 +43,7 @@ class StubTaskRepository implements TaskRepository {
       ...(input.detail !== undefined ? { detail: input.detail } : {}),
       ...(input.isUrgent !== undefined ? { isUrgent: input.isUrgent } : {}),
       ...(input.isImportant !== undefined ? { isImportant: input.isImportant } : {}),
+      ...(input.scope !== undefined ? { scope: input.scope } : {}),
       updatedAt: new Date().toISOString(),
     }
     this.tasks.set(id, next)
@@ -91,6 +93,17 @@ describe('task application', () => {
     const { service } = await create()
     const task = await service.create({ title: '修告警', bucket: 'active', isUrgent: true, isImportant: false })
     expect(task).toMatchObject({ isUrgent: true, isImportant: false })
+  })
+
+  it('keeps work and life boards separate', async () => {
+    const { service } = await create()
+    const life = await service.create({ title: '买菜', bucket: 'active', scope: 'life' })
+    const work = await service.create({ title: '写周报', bucket: 'active' })
+    expect(life.scope).toBe('life')
+    expect(work.scope).toBe('work')
+    const moved = await service.update(work.id, { scope: 'life' })
+    expect(moved.scope).toBe('life')
+    await expect(service.update(work.id, { scope: 'other' })).rejects.toMatchObject({ code: 'TASK_INVALID' })
   })
 
   it('defaults a new task to 重要不紧急', async () => {

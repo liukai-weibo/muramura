@@ -17,7 +17,7 @@ function stubRepository(): BackupRepository {
 }
 
 const task: Task = {
-  id: 'task-1', title: '写季度复盘', status: 'active',
+  id: 'task-1', title: '写季度复盘', scope: 'work', status: 'active',
   isUrgent: true, isImportant: true, detail: '先看数据',
   createdAt: '2026-11-25T02:00:00.000Z', updatedAt: '2026-11-25T02:00:00.000Z',
 }
@@ -44,7 +44,7 @@ const baseCollections = {
 describe('backup V17 task priority and detail', () => {
   it('exports version 17 with quadrant flags and detail', async () => {
     const backup = await service(stubTasks([task]).store).createBackup()
-    expect(backup.version).toBe(17)
+    expect(backup.version).toBe(18)
     const tasks = (backup as unknown as { data: { tasks: Task[] } }).data.tasks
     expect(tasks[0]).toMatchObject({ isUrgent: true, isImportant: true, detail: '先看数据' })
   })
@@ -56,7 +56,7 @@ describe('backup V17 task priority and detail', () => {
       data: { ...baseCollections, tasks: [{ id: 'task-1', title: '旧任务', status: 'active', createdAt: task.createdAt, updatedAt: task.updatedAt }] },
     }
     const parsed = service(stubTasks().store).parseAndValidate(JSON.stringify(legacy))
-    expect(parsed.version).toBe(17)
+    expect(parsed.version).toBe(18)
     const tasks = (parsed as unknown as { data: { tasks: Task[] } }).data.tasks
     expect(tasks[0]).toMatchObject({ isUrgent: false, isImportant: true })
     expect(tasks[0]!.detail).toBeUndefined()
