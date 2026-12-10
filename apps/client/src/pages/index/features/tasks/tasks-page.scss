@@ -155,10 +155,11 @@
 .tasks-quadrant-empty { display: flex; min-height: 76px; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: rgba(120, 108, 96, .34); font-size: 12px; letter-spacing: .04em; text-align: center; }
 .tasks-quadrant-empty-icon { font-size: 22px; opacity: .34; filter: grayscale(.65); }
 /* 任务改成小卡片：按内容伸缩、一行多条。 */
-.tasks-list.is-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* 任务卡：行优先铺满，单卡 140–260px；页面越宽一行越多，超出象限高度时内部滚动。 */
+.tasks-list.is-chips { display: flex; min-height: 0; flex: 1 1 auto; flex-direction: row; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: 6px; overflow-y: auto; padding-right: 2px; scrollbar-width: thin; }
 .tasks-quadrant .tasks-row { cursor: pointer; }
-.tasks-list.is-chips .tasks-row { flex: 0 1 auto; width: auto; min-width: 88px; max-width: min(100%, 260px); min-height: 32px; padding: 0 10px; gap: 7px; background: rgba(255, 253, 250, .82); border-radius: 9999px; }
-.tasks-list.is-chips .tasks-row-title { flex: 0 1 auto; max-width: 190px; font-size: 12.5px; }
+.tasks-list.is-chips .tasks-row { flex: 1 1 150px; width: auto; min-width: 140px; max-width: 260px; min-height: 32px; padding: 0 10px; gap: 7px; background: rgba(255, 253, 250, .82); border-radius: 9999px; }
+.tasks-list.is-chips .tasks-row-title { flex: 1 1 auto; min-width: 0; max-width: none; overflow: hidden; font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
 .tasks-list.is-chips .tasks-row-origin { display: none; }
 .tasks-list.is-chips .tasks-row-action, .tasks-list.is-chips .tasks-row-delete { display: none; }
 .tasks-list.is-chips .tasks-row-next { opacity: 0; padding: 2px 7px; }
@@ -181,15 +182,17 @@
 @media (max-width: 720px) { .tasks-quadrants { grid-template-columns: minmax(0, 1fr); } }
 /* 工作 / 生活切换 + 四象限说明入口 */
 .tasks-mode-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 2px; }
-/* 工作 / 生活：复用 NutUI 的 Segmented，只把配色换成本项目的奶油色系。 */
-.tasks-mode-segmented.nut-segmented { height: 34px; padding: 3px; border: 1px solid var(--cream-line); border-radius: 9999px; background: var(--cream-soft-surface); }
-.tasks-mode-segmented .nut-segmented-item { height: 26px; padding: 0 18px; border-radius: 9999px; color: var(--cream-hint); font-family: inherit; font-size: 12.5px; font-weight: 700; }
-.tasks-mode-segmented .nut-segmented-item-active { background: var(--cream-surface); color: var(--cream-ink); box-shadow: 0 1px 5px rgba(120, 90, 60, .14); }
+/* 工作 / 生活：自绘滑块，和组件库演示同一套。 */
+.tasks-mode-switch { position: relative; display: inline-flex; width: fit-content; height: 34px; padding: 3px; box-sizing: border-box; flex: 0 0 auto; border: 1px solid var(--cream-line); border-radius: 9999px; background: var(--cream-soft-surface); }
+.tasks-mode-thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 9999px; background: var(--cream-surface); box-shadow: 0 1px 5px rgba(120, 90, 60, .16); transition: transform .22s cubic-bezier(.22, .8, .25, 1); }
+.tasks-mode-thumb.is-right { transform: translateX(100%); }
+.tasks-mode-option { position: relative; z-index: 1; min-width: 64px; height: 26px; padding: 0 16px; border: 0; border-radius: 9999px; background: transparent; color: var(--cream-hint); cursor: pointer; font-family: inherit; font-size: 12.5px; font-weight: 700; }
+.tasks-mode-option.is-active { color: var(--cream-ink); }
 .tasks-guide-button { padding: 5px 12px; border: 1px solid var(--cream-line); border-radius: 9999px; background: transparent; color: var(--cream-hint); cursor: pointer; font-family: inherit; font-size: 12px; }
 .tasks-guide-button:hover { border-color: rgba(180, 138, 90, .45); color: #8a6234; }
-.task-detail-scope { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid var(--cream-line); border-radius: 9999px; }
-.task-detail-scope button { padding: 3px 10px; border: 0; border-radius: 9999px; background: transparent; color: var(--cream-hint); cursor: pointer; font-family: inherit; font-size: 11px; }
-.task-detail-scope button.is-selected { background: rgba(201, 160, 106, .16); color: #8a6234; font-weight: 700; }
+.task-detail-delete { padding: 4px 12px; border: 1px solid var(--cream-line); border-radius: 9999px; background: transparent; color: var(--cream-hint); cursor: pointer; font-family: inherit; font-size: 11px; }
+.task-detail-delete:hover { border-color: rgba(197, 106, 106, .45); color: #a24f4f; }
+.task-detail-delete.is-confirming { border-color: #c56a6a; background: rgba(197, 106, 106, .12); color: #a24f4f; font-weight: 700; }
 
 /* 四象限说明弹层 */
 .task-guide-backdrop { position: fixed; z-index: 97; inset: 0; display: flex; padding: 24px; align-items: center; justify-content: center; background: rgba(43, 40, 35, .3); }

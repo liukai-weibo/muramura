@@ -7,8 +7,7 @@ import { TaskInlineCreate } from './task-inline-create'
 import { TaskDeriveSheet } from './task-derive-sheet'
 import { TaskDetailPanel } from './task-detail-panel'
 import { TaskQuadrantGuide } from './task-quadrant-guide'
-import Segmented from '@nutui/nutui-react-taro/dist/es/packages/segmented/index.js'
-import '@nutui/nutui-react-taro/dist/es/packages/segmented/style/style.css'
+import { TaskScopeSwitch } from './task-scope-switch'
 import { taskTintClass } from './task-colors'
 import './tasks-page.scss'
 
@@ -82,7 +81,7 @@ export function TasksPage() {
 
   const deriveNext = async (title: string, bucket: 'active' | 'pool') => {
     if (!deriving) return false
-    const ok = await tasks.create(title, bucket, deriving.id, undefined, deriving.scope)
+    const ok = await tasks.create(title, bucket, deriving.id, { isUrgent: deriving.isUrgent, isImportant: deriving.isImportant }, deriving.scope)
     return ok
   }
 
@@ -229,12 +228,8 @@ export function TasksPage() {
         onDrop={event => { event.preventDefault(); void dropInto('active') }}
       >
         <div className='tasks-mode-bar'>
-          <Segmented
-            className='tasks-mode-segmented'
-            options={[{ label: '工作', value: 'work' }, { label: '生活', value: 'life' }]}
-            value={scope}
-            onChange={value => setScope(value === 'life' ? 'life' : 'work')}
-          />
+          <TaskScopeSwitch value={scope} onChange={setScope} />
+
           <button type='button' className='tasks-guide-button' aria-label='四象限说明' onClick={() => setGuideOpen(true)}>? 四象限怎么用</button>
         </div>
         {dragging?.status === 'pool' && <div className='tasks-drop-hint'>移入想做</div>}
@@ -301,7 +296,7 @@ export function TasksPage() {
           onClose={() => setSelectedId(undefined)}
           onSave={patch => tasks.update(selectedTask.id, patch)}
           onPreview={patch => tasks.patchLocal(selectedTask.id, patch)}
-          onScopeChange={next => { tasks.patchLocal(selectedTask.id, { scope: next }); void tasks.update(selectedTask.id, { scope: next }) }}
+          onDelete={async () => { const ok = await tasks.remove(selectedTask.id); if (ok) setSelectedId(undefined) }}
         />}
       </section>
     </div>

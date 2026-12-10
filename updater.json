@@ -1,11 +1,11 @@
 {
-    "version":  "0.6.0",
-    "notes":  "工作/生活双看板；四象限说明；独立组件库演示页；手记视图重置。",
+    "version":  "0.6.1",
+    "notes":  "任务卡排版、工作/生活滑块、详情删除、派生归位、光标跳尾修复、Tab 缩进。",
     "pub_date":  "2026-11-16T02:37:31.693Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSOC9YNWtWNlM0U1YxeXNmeFdsWDFpR0I4MlBrVHFqOWEyNGZhRHh6T0k5VnZpaHI1L3ZCRGRxZUZveThmQzNPRThEbVUvZmE2TEt0YWFta0RaQ1JSWStBdlcvcElCekEwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MzAyMzQ5CWZpbGU6TXVyYW11cmFfMC42LjBfeDY0LXNldHVwLmV4ZQpDelVnbHBIRkxEc3g4TnBtTGdCWDdFdk5LMjdWdkVXbWxTY0w3RWZRT28wR0FHNEZxNEJFLytZbHZzR1hHNVNONXZmYW1BVzhDNmF1YU1sNkcwaVZCUT09Cg==",
-                                             "url":  "https://gh-proxy.com/https://github.com/liukai-weibo/muramura/releases/download/v0.6.0/Muramura_0.6.0_x64-setup.exe"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSOC9YNWtWNlM0U2NsUElRL1JWYVJ0RWtpSTgvTGdDTnYxRmt3VFoyZkhLMFhwRnhuY0JIOTV0dzJFOUZkZ1N5bEgvT3YrcVdWMHZlY3BzbjJaUjh2L1RlVUdOb3I4UGcwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODY5NjcxCWZpbGU6TXVyYW11cmFfMC42LjFfeDY0LXNldHVwLmV4ZQpPZlVYVGtiTjEvVGdQRGFSRE5oR01Gcmpmd0tVU2w1VUVGWW55cTBFYkdsK3dKRlp0Wm9CM1hHR01seXFTaUpXaVdrUW9yWTVrZ1pQN00xRUV1S0ZBZz09Cg==",
+                                             "url":  "https://gh-proxy.com/https://github.com/liukai-weibo/muramura/releases/download/v0.6.1/Muramura_0.6.1_x64-setup.exe"
                                          }
                   }
 }

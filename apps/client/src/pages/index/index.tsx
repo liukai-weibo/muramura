@@ -955,9 +955,15 @@ const [dietProfileOpen, setDietProfileOpen] = useState(false)
       if (!input) return
       input.focus()
       input.setSelectionRange(input.value.length, input.value.length)
-      resizeContentEditor(input)
     })
     return () => window.cancelAnimationFrame(frame)
+  }, [contentEditingItemId])
+
+  // 自动高度只跟内容走，绝不能再碰焦点和选区：否则每敲一个字光标就被挪到行尾。
+  useEffect(() => {
+    if (!contentEditingItemId) return
+    const input = contentInputRef.current
+    if (input) resizeContentEditor(input)
   }, [contentEditingItemId, contentDraft])
 
   useEffect(() => {
