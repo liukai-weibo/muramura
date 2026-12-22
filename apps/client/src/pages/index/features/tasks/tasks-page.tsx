@@ -7,6 +7,7 @@ import { TaskInlineCreate } from './task-inline-create'
 import { TaskDetailPanel } from './task-detail-panel'
 import { TaskQuadrantGuide } from './task-quadrant-guide'
 import { TaskScopeSwitch } from './task-scope-switch'
+import { burstBubblesFrom } from './bubble-burst'
 import './tasks-page.scss'
 
 /** 四象限：顺序固定为「先做 → 计划 → 应付 → 有空再说」。 */
@@ -222,7 +223,16 @@ export function TasksPage() {
       aria-checked={false}
       aria-label={`完成：${task.title}`}
       disabled={tasks.busyId === task.id}
-      onClick={() => finish(task.id)}
+      onClick={event => {
+        event.stopPropagation()
+        const card = event.currentTarget.closest('.tasks-row')
+        if (card instanceof HTMLElement && !tasks.busyId) {
+          card.classList.add('is-bursting')
+          burstBubblesFrom(card.getBoundingClientRect())
+          window.setTimeout(() => card.classList.remove('is-bursting'), 400)
+        }
+        finish(task.id)
+      }}
     ><span /></button>
     <span className='tasks-row-title'>{task.title}</span>
     <button

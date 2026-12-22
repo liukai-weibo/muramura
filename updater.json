@@ -1,11 +1,11 @@
 {
-    "version":  "0.7.0",
-    "notes":  "任务详情逐行时间、点击即编辑、新建任务按钮、等宽网格、完成即归档。",
+    "version":  "0.7.1",
+    "notes":  "任务完成气泡反馈；手记睡眠图例显示完整跨度。",
     "pub_date":  "2026-11-16T02:37:31.693Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSOC9YNWtWNlM0U1lQRlcvd00rS1FMa1dBcExFMzc2emxwbngwa2xwWlM0bWFWWFdQSGlJQjNJU1BIZTA2d0dIMWtqNGpIdGJlakZSdFU4TW1MTTkyOTk0djJqTlNVT3c0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTI3MDE4CWZpbGU6TXVyYW11cmFfMC43LjBfeDY0LXNldHVwLmV4ZQpVMnpFVW1XeDYrWmZ2a2ZPTVE0SzdudEoySGIySHVLZjdwNm9PblFVVmZEWlVqWTFNOHViMTFOcG42WFZJSnZwOUlFdXZmT3ZmalhaUlM2NzQrQ2FEZz09Cg==",
-                                             "url":  "https://gh-proxy.com/https://github.com/liukai-weibo/muramura/releases/download/v0.7.0/Muramura_0.7.0_x64-setup.exe"
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSOC9YNWtWNlM0U1pTK3pNVXphczRtOTBmUWNINzlSZmk4UzlNOUI3UUlsdmZ6Ny9kNjQ5SFNOSkovRXlYcTVkMWR1b2tlSVRmTmZWMWc0RE1MaWxhQkErb01TRlVqY0FnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTMxMjkyCWZpbGU6TXVyYW11cmFfMC43LjFfeDY0LXNldHVwLmV4ZQpFWXJQcWVrTnFJenZyeUdQYnpROTZvYnR3U3F0U1hiVUpoUWsvWXhKK0Fxa3FCWm04TFFNWEE3YUEvTFpYZlBSeUhqYWw2WjNKMG9nN1BFQyt6akJEZz09Cg==",
+                                             "url":  "https://gh-proxy.com/https://github.com/liukai-weibo/muramura/releases/download/v0.7.1/Muramura_0.7.1_x64-setup.exe"
                                          }
                   }
 }

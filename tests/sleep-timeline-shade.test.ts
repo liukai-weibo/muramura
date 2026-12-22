@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { SleepEntry } from '@knowledge-base/contracts'
-import { sleepShadeWindows, sleepSideIntervals, sleepShadeLabel, snapSleepWindowToHours } from '../apps/client/src/pages/index/features/daily-notes/sleep/sleep-timeline-shade'
+import { sleepFullSpanLabel, sleepShadeWindows, sleepSideIntervals, sleepShadeLabel, snapSleepWindowToHours } from '../apps/client/src/pages/index/features/daily-notes/sleep/sleep-timeline-shade'
 
 /** 用东八区时间造记录，避免测试受运行机器时区影响。 */
 const at = (isoLocal: string): string => new Date(`${isoLocal}+08:00`).toISOString()
@@ -161,5 +161,27 @@ describe('timeline sleep haze styles', () => {
     expect(theme).toContain('--sleep-spine: rgba(148, 140, 160, .38);')
     expect(theme).toContain('--sleep-haze: rgba(168, 158, 184, .20);')
     expect(theme).toContain('--sleep-spine: rgba(178, 166, 196, .46);')
+  })
+})
+describe('sleepFullSpanLabel', () => {
+  it('shows last night bedtime to this morning wake across midnight', () => {
+    const label = sleepFullSpanLabel([
+      entry('2026-12-21', '2026-12-21T08:10', '2026-12-21T22:30'),
+      entry('2026-12-22', '2026-12-22T08:10'),
+    ], '2026-12-22')
+    expect(label).toBe('22:30–08:10')
+  })
+
+  it('shows an after-midnight bedtime on the same day', () => {
+    const label = sleepFullSpanLabel([
+      entry('2026-12-21', '2026-12-21T08:00', '2026-12-22T00:40'),
+      entry('2026-12-22', '2026-12-22T08:10'),
+    ], '2026-12-22')
+    expect(label).toBe('00:40–08:10')
+  })
+
+  it('returns undefined without a wake time or bedtime', () => {
+    expect(sleepFullSpanLabel([entry('2026-12-22', '2026-12-22T08:10')], '2026-12-22')).toBeUndefined()
+    expect(sleepFullSpanLabel([entry('2026-12-21', '2026-12-21T08:10', '2026-12-21T22:30')], '2026-12-22')).toBeUndefined()
   })
 })

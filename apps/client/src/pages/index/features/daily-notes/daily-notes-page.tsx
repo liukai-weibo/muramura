@@ -17,7 +17,7 @@ import { SleepEntryModal } from './sleep/sleep-entry-modal'
 import { SleepSettingsDialog } from './sleep/sleep-settings-dialog'
 import { SleepDetailModal } from './sleep/sleep-detail-modal'
 import { SLEEP_LOAD_DAYS, useSleep } from './sleep/use-sleep'
-import { sleepShadeWindows } from './sleep/sleep-timeline-shade'
+import { sleepFullSpanLabel, sleepShadeWindows } from './sleep/sleep-timeline-shade'
 
 /** 右侧 AI 复盘面板已隐藏，宽度让给时间轴；面板组件本身保留，随时能接回来。 */
 export interface DailyNotesPageProps {
@@ -80,6 +80,10 @@ export function DailyNotesPage({ onFlushReady, active = true }: DailyNotesPagePr
   const sleepWindows = useMemo(() => {
     const entries = sleepEntryInRange ? sleep.entries : olderSleepEntries
     return sleepShadeWindows(entries, noteDate)
+  }, [sleepEntryInRange, sleep.entries, olderSleepEntries, noteDate])
+  const sleepSpanLabel = useMemo(() => {
+    const entries = sleepEntryInRange ? sleep.entries : olderSleepEntries
+    return sleepFullSpanLabel(entries, noteDate)
   }, [sleepEntryInRange, sleep.entries, olderSleepEntries, noteDate])
   const [sleepRecording, setSleepRecording] = useState(false)
   const [sleepSettingsOpen, setSleepSettingsOpen] = useState(false)

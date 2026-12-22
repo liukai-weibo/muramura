@@ -137,3 +137,25 @@ export function sleepShadeLabel(windows: SleepShadeWindow[]): string {
   const estimated = windows.every(window => window.estimated)
   return `${parts.join(' · ')}${estimated ? ' · 估计' : ''}`
 }
+/**
+ * 图例用的完整睡眠跨度：昨晚最后一次入睡 → 今天起床（跨零点时只显示时钟，如 22:30–08:10）。
+ * 时间轴阴影仍只画当天 00:00–24:00 内的部分，这里只改图例文字。
+ */
+export function sleepFullSpanLabel(entries: SleepEntry[], date: string): string | undefined {
+  if (!date) return undefined
+  const map = byDate(entries)
+  const wakeAt = map.get(date)?.wakeAt
+  if (!wakeAt) return undefined
+  const wakeMs = Date.parse(wakeAt)
+  if (Number.isNaN(wakeMs)) return undefined
+  const beds = [map.get(addDays(date, -1))?.bedAt, map.get(date)?.bedAt]
+    .filter((value): value is string => typeof value === 'string')
+    .filter(value => !Number.isNaN(Date.parse(value)) && Date.parse(value) < wakeMs)
+    .sort((left, right) => Date.parse(right) - Date.parse(left))
+  const bedAt = beds[0]
+  if (!bedAt) return undefined
+  const bedMinute = sleepMinuteOfDay(bedAt)
+  const wakeMinute = sleepMinuteOfDay(wakeAt)
+  if (bedMinute === undefined || wakeMinute === undefined) return undefined
+  return `${clock(bedMinute)}–${clock(wakeMinute)}`
+}

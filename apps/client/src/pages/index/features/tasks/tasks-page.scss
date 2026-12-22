@@ -229,3 +229,24 @@
 .task-detail-line:hover .task-detail-line-stamp { color: rgba(120, 108, 96, .64); }
 .app-shell[data-color-theme='dark'] .task-detail-line-stamp { color: rgba(255, 253, 250, .32); }
 .app-shell[data-color-theme='dark'] .task-detail-line:hover .task-detail-line-stamp { color: rgba(255, 253, 250, .6); }
+/* 任务完成时的气泡分解（与组件库演示同一套视觉）。 */
+.tasks-row.is-bursting { opacity: 0; transform: scale(.94); transition: opacity .18s ease, transform .18s ease; pointer-events: none; }
+.task-bubble-particle { position: fixed; z-index: 140; border-radius: 50%; pointer-events: none; opacity: 0; background: radial-gradient(circle at 30% 26%, rgba(255, 255, 255, .98) 0%, rgba(255, 224, 231, .82) 32%, rgba(230, 156, 174, .5) 68%, rgba(230, 156, 174, 0) 100%); box-shadow: 0 0 8px rgba(230, 156, 174, .22), inset 0 0 5px rgba(255, 255, 255, .7); animation: task-bubble-pop var(--dur, .78s) cubic-bezier(.16, .8, .24, 1) var(--delay, 0s) forwards; }
+.task-bubble-particle.is-spark { background: radial-gradient(circle, #ffffff 0%, rgba(255, 236, 240, .8) 45%, rgba(255, 236, 240, 0) 100%); box-shadow: 0 0 6px rgba(255, 255, 255, .8); }
+@keyframes task-bubble-pop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.25); }
+  18% { opacity: .92; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) - 22px)) scale(1.05); }
+}
+.task-bubble-ring { position: fixed; z-index: 139; border-radius: 999px; border: 1.5px solid rgba(217, 132, 149, .32); pointer-events: none; animation: task-bubble-ring .55s ease-out forwards; }
+@keyframes task-bubble-ring {
+  from { opacity: .6; transform: translate(-50%, -50%) scale(.55); }
+  to { opacity: 0; transform: translate(-50%, -50%) scale(1.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tasks-row.is-bursting { transition-duration: .12s; }
+  .task-bubble-particle { animation-name: task-bubble-fade; animation-duration: .6s; }
+  .task-bubble-ring { animation-name: task-bubble-ring-fade; animation-duration: .45s; }
+}
+@keyframes task-bubble-fade { from { opacity: .95; } to { opacity: 0; } }
+@keyframes task-bubble-ring-fade { from { opacity: .6; } to { opacity: 0; } }

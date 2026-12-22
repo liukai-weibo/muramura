@@ -33,6 +33,8 @@ export interface EntryTimelineViewProps {
   entryDate: string
   /** 这一天已记录的睡眠时段（分钟区间），用于画虚线标记。 */
   sleepWindows?: SleepShadeWindow[]
+  /** 图例文字：完整睡眠跨度（昨晚入睡 → 今天起床）；没有时退回按当天阴影计算。 */
+  sleepLabel?: string
   selectedEntryId?: string
   onSelect: (entryId?: string) => void
   onAdd: (time: string, content: string) => Promise<boolean>
@@ -60,6 +62,7 @@ export function EntryTimelineView({
   ready = true,
   entryDate,
   sleepWindows,
+  sleepLabel,
   selectedEntryId,
   onSelect,
   onAdd,
@@ -312,7 +315,7 @@ export function EntryTimelineView({
       </div>
       {sleepWindows && sleepWindows.length > 0 && <div className='daily-note-sleep-legend'>
         <span className='daily-note-sleep-swatch' aria-hidden='true' />
-        <span>睡眠 {sleepShadeLabel(sleepWindows)}</span>
+        <span>睡眠 {sleepLabel ?? sleepShadeLabel(sleepWindows)}</span>
       </div>}
     </div>
 
