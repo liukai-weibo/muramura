@@ -106,8 +106,8 @@
   .inline-add .input { flex: 1; }
 
   /* 卡片 */
-  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
-  .chip { display: inline-flex; max-width: 260px; min-height: 32px; align-items: center; gap: 7px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+  .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; max-width: 640px; }
+  .chip { display: flex; width: 100%; height: 36px; min-width: 0; align-items: center; gap: 7px; padding: 0 12px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
   .chip span.title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-size: 12.5px; }
   .chip.checked span.title { color: var(--hint); text-decoration: line-through; }
   .chip .next { border: 0; background: transparent; color: var(--gold); cursor: pointer; font: inherit; font-size: 11px; }
@@ -119,6 +119,37 @@
   .stat b { color: var(--ink); font-size: 22px; }
   .stat small { color: var(--hint); font-size: 11.5px; }
 
+  .add-demo { display: flex; flex-direction: column; gap: 8px; max-width: 420px; }
+  .add-demo-btn { width: max-content; height: 34px; padding: 0 14px; border: 1px solid rgba(180, 138, 90, .32); border-radius: 10px; background: var(--surface); color: var(--body); cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 600; transition: transform .18s, border-color .18s, color .18s, box-shadow .18s; }
+  .add-demo-btn:hover { border-color: rgba(180, 138, 90, .6); color: #8a6234; box-shadow: 0 3px 10px rgba(120, 90, 60, .12); transform: translateY(-1px); }
+  .add-demo.open .add-demo-btn { opacity: 0; transform: scale(.9); pointer-events: none; }
+  .add-demo-row { display: none; }
+  .add-demo.open .add-demo-row { display: flex; }
+  .add-demo-row .input { flex: 1; border-radius: 12px 0 0 12px; border-right: 0; }
+  .add-demo-row .btn { border-radius: 0 12px 12px 0; }
+  /* 气泡分解：按钮点击后收缩淡出，同时炸开一圈气泡。 */
+  .bubble-btn { position: relative; transition: opacity .2s ease, transform .22s cubic-bezier(.22, .8, .25, 1), filter .2s ease; }
+  .bubble-btn.is-bursting { opacity: 0; transform: scale(.9); filter: blur(1.5px); pointer-events: none; }
+  .bubble-particle { position: fixed; z-index: 70; border-radius: 50%; pointer-events: none; opacity: 0; background: radial-gradient(circle at 30% 26%, rgba(255, 255, 255, .98) 0%, rgba(255, 224, 231, .82) 32%, rgba(230, 156, 174, .5) 68%, rgba(230, 156, 174, 0) 100%); box-shadow: 0 0 8px rgba(230, 156, 174, .22), inset 0 0 5px rgba(255, 255, 255, .7); animation: bubble-pop var(--dur, .78s) cubic-bezier(.16, .8, .24, 1) var(--delay, 0s) forwards; }
+  .bubble-particle.is-spark { background: radial-gradient(circle, #ffffff 0%, rgba(255, 236, 240, .8) 45%, rgba(255, 236, 240, 0) 100%); box-shadow: 0 0 6px rgba(255, 255, 255, .8); }
+  @keyframes bubble-pop {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(.25); }
+    18% { opacity: .92; }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) - 22px)) scale(1.05); }
+  }
+  .bubble-ring { position: fixed; z-index: 69; border-radius: 999px; border: 1.5px solid rgba(217, 132, 149, .32); pointer-events: none; animation: bubble-ring .55s ease-out forwards; }
+  @keyframes bubble-ring {
+    from { opacity: .6; transform: translate(-50%, -50%) scale(.55); }
+    to { opacity: 0; transform: translate(-50%, -50%) scale(1.9); }
+  }
+  /* 减弱动效时不隐藏气泡：改成原地淡出，避免“只看到按钮变白”。 */
+  @keyframes bubble-fade { from { opacity: .95; } to { opacity: 0; } }
+  @keyframes bubble-ring-fade { from { opacity: .6; } to { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .bubble-btn { transition-duration: .12s; }
+    .bubble-particle { animation-name: bubble-fade; animation-duration: .6s; }
+    .bubble-ring { animation-name: bubble-ring-fade; animation-duration: .45s; }
+  }
   /* 空态 */
   .empty-quad { display: flex; min-height: 120px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1px dashed var(--line); border-radius: 16px; background: #fdfaf5; color: rgba(120, 108, 96, .4); font-size: 12px; }
   .empty-quad .icon { font-size: 24px; filter: grayscale(.5); opacity: .5; }
@@ -170,13 +201,20 @@
     </div>
     <div class="card">
       <div class="row">
-        <button class="btn pill" onclick="toast('＋ 下一步')">＋ 下一步</button>
+        <button class="btn pill" onclick="toast('完成')">完成</button>
         <button class="btn pill" onclick="toast('确认')">确认</button>
         <button class="btn pill" onclick="toast('创建')">创建</button>
         <button class="btn pill" onclick="toast('取消')">取消</button>
         <button class="btn secondary" id="loadingBtn" onclick="playLoading(this)">点我加载</button>
       </div>
       <p class="note">胶囊按钮用于任务行；最后一个演示“加载中”状态。</p>
+    </div>
+    <div class="card">
+      <div class="row">
+        <button class="btn primary bubble-btn" id="bubbleBtn" onclick="burstBubbles(this)">点击分解成气泡</button>
+        <span class="note">点一下：按钮收缩淡出，炸开一圈小气泡后复位。</span>
+      </div>
+      <p class="note">纯 DOM + CSS 动画（无动画库），可复用为完成/删除等“消失”反馈。</p>
     </div>
   </section>
 
@@ -218,16 +256,26 @@
       </div>
       <p class="note">来源：任务页原地输入（展开、回车提交）。</p>
     </div>
+    <div class="card">
+      <div class="add-demo" id="addDemo">
+        <button class="add-demo-btn" onclick="openAddDemo()" aria-label="添加任务">＋ 新建任务</button>
+        <div class="add-demo-row">
+          <input class="input" id="addDemoInput" placeholder="添加一条任务，回车确定" onkeydown="if (event.key === 'Enter') submitAddDemo(); if (event.key === 'Escape') closeAddDemo()" />
+          <button class="btn primary" onclick="submitAddDemo()">✓</button>
+        </div>
+      </div>
+      <p class="note">来源：任务页四象限的添加按钮——点开变输入框，Esc 或点外面收起，草稿留在内存里。</p>
+    </div>
   </section>
 
   <section id="cards">
     <h2>卡片与列表</h2>
     <div class="card">
       <div class="chips" id="chips">
-        <div class="chip"><button class="check" onclick="toggleCheck(this)"></button><span class="title">检测十个仓库是否有上传产物包的行为</span><button class="next" onclick="toast('派生下一步')">＋ 下一步</button></div>
-        <div class="chip"><button class="check" onclick="toggleCheck(this)"></button><span class="title">agent 任务冒烟测试</span><button class="next" onclick="toast('派生下一步')">＋ 下一步</button></div>
+        <div class="chip"><button class="check" onclick="toggleCheck(this)"></button><span class="title">检测十个仓库是否有上传产物包的行为</span></div>
+        <div class="chip"><button class="check" onclick="toggleCheck(this)"></button><span class="title">agent 任务冒烟测试</span></div>
       </div>
-      <p class="note">四象限里的小卡片：勾选后划线，点击「下一步」派生承接任务。</p>
+      <p class="note">四象限里的小卡片：勾选后划线，任务在象限内自动换行。</p>
     </div>
     <div class="card">
       <div class="done-row"><button class="check checked" onclick="toggleCheck(this)"></button><span class="title">完成流水线切换</span><span class="time">12-02 09:00</span></div>
@@ -344,6 +392,37 @@
     toastTimer = setTimeout(() => node.classList.remove('show'), 1800)
   }
 
+  // 气泡分解：把按钮区域拆成几十个小气泡，向外飘散并消失，按钮随后复位。
+  function burstBubbles(button) {
+    if (button.classList.contains('is-bursting')) return
+    const rect = button.getBoundingClientRect()
+    const count = 28
+    const ring = document.createElement('span')
+    ring.className = 'bubble-ring'
+    const ringSize = Math.max(rect.width, rect.height) * 1.05
+    ring.style.cssText = 'left:' + (rect.left + rect.width / 2) + 'px;top:' + (rect.top + rect.height / 2) + 'px;width:' + ringSize + 'px;height:' + ringSize + 'px'
+    document.body.appendChild(ring)
+    ring.addEventListener('animationend', () => ring.remove())
+    window.setTimeout(() => ring.remove(), 1500)
+    for (let index = 0; index < count; index += 1) {
+      const bubble = document.createElement('span')
+      const spark = Math.random() < 0.28
+      bubble.className = spark ? 'bubble-particle is-spark' : 'bubble-particle'
+      const size = spark ? 2 + Math.random() * 3 : 6 + Math.random() * 9
+      const x = rect.left + rect.width * (0.1 + Math.random() * 0.8)
+      const y = rect.top + rect.height * (0.15 + Math.random() * 0.7)
+      const angle = Math.random() * Math.PI * 2
+      const distance = (spark ? 26 : 20) + Math.random() * (spark ? 46 : 34)
+      const duration = 0.65 + Math.random() * 0.3
+      const delay = Math.random() * 90
+      bubble.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + size + 'px;height:' + size + 'px;--dx:' + Math.cos(angle) * distance + 'px;--dy:' + (Math.sin(angle) * distance * 0.75 - 6 - Math.random() * 14) + 'px;--dur:' + duration + 's;--delay:' + delay + 'ms'
+      document.body.appendChild(bubble)
+      bubble.addEventListener('animationend', () => bubble.remove())
+      window.setTimeout(() => bubble.remove(), 1500)
+    }
+    button.classList.add('is-bursting')
+    window.setTimeout(() => button.classList.remove('is-bursting'), 820)
+  }
   function playLoading(button) {
     if (button.classList.contains('is-loading')) return
     button.classList.add('is-loading')
@@ -395,7 +474,7 @@
     if (!title) return
     const chip = document.createElement('div')
     chip.className = 'chip'
-    chip.innerHTML = '<button class="check" onclick="toggleCheck(this)"></button><span class="title"></span><button class="next" onclick="toast(\'派生下一步\')">＋ 下一步</button>'
+    chip.innerHTML = '<button class="check" onclick="toggleCheck(this)"></button><span class="title"></span>'
     chip.querySelector('.title').textContent = title
     document.getElementById('chips').appendChild(chip)
     input.value = ''
@@ -403,6 +482,22 @@
   }
 
   // 弹窗与抽屉
+  function openAddDemo() {
+    document.getElementById('addDemo').classList.add('open')
+    document.getElementById('addDemoInput').focus()
+  }
+  function closeAddDemo() { document.getElementById('addDemo').classList.remove('open') }
+  function submitAddDemo() {
+    const input = document.getElementById('addDemoInput')
+    if (!input.value.trim()) return
+    toast('已添加：' + input.value.trim())
+    input.value = ''
+    closeAddDemo()
+  }
+  document.addEventListener('mousedown', event => {
+    const demo = document.getElementById('addDemo')
+    if (demo.classList.contains('open') && !demo.contains(event.target)) closeAddDemo()
+  })
   function openModal(id) { document.getElementById(id).classList.add('open') }
   function closeModal(id) { document.getElementById(id).classList.remove('open') }
   function openDrawer(open) {

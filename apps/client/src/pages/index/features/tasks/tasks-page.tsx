@@ -4,11 +4,9 @@ import type { Task, TaskQuadrant, TaskScope, TaskStatus } from '@knowledge-base/
 import { taskQuadrant } from '@knowledge-base/contracts'
 import { useTasks } from './use-tasks'
 import { TaskInlineCreate } from './task-inline-create'
-import { TaskDeriveSheet } from './task-derive-sheet'
 import { TaskDetailPanel } from './task-detail-panel'
 import { TaskQuadrantGuide } from './task-quadrant-guide'
 import { TaskScopeSwitch } from './task-scope-switch'
-import { taskTintClass } from './task-colors'
 import './tasks-page.scss'
 
 /** 四象限：顺序固定为「先做 → 计划 → 应付 → 有空再说」。 */
@@ -38,11 +36,14 @@ export function TasksPage() {
   const [guideOpen, setGuideOpen] = useState(false)
   useEffect(() => { window.localStorage.setItem(SCOPE_KEY, scope) }, [scope])
   const [completedOpen, setCompletedOpen] = useState(false)
-  const [deriving, setDeriving] = useState<Task>()
   const [selectedId, setSelectedId] = useState<string>()
   const [addingQuadrant, setAddingQuadrant] = useState<TaskQuadrant>()
   const [addingTitle, setAddingTitle] = useState('')
   const [addingBusy, setAddingBusy] = useState(false)
+  const [addingError, setAddingError] = useState('')
+  // 草稿只存在内存里：Esc/点外面收起后保留，刷新页面就没了。
+  const addingDraftsRef = useRef<Record<string, string>>({})
+  const addInputRefs = useRef<Record<string, HTMLInputElement | null>>({})
   const [quadrantDrop, setQuadrantDrop] = useState<TaskQuadrant>()
   const suppressClickRef = useRef(0)
   const [poolPinned, setPoolPinned] = useState(false)
@@ -51,7 +52,8 @@ export function TasksPage() {
   const movePendingRef = useRef(false)
   const [dropTarget, setDropTarget] = useState<'active' | 'pool'>()
   // 手动展开与拖动临时展开独立；离开模块时组件卸载，自动恢复收起。
-  const poolOpen = poolPinned || dragging?.status === 'active'
+  // 拖动任务时不再自动展开长期池：把任务拖到右侧把手即可移入。
+  const poolOpen = poolPinned
 
   const finish = (id: string) => {
     if (tasks.busyId) return
@@ -59,18 +61,20 @@ export function TasksPage() {
     void tasks.complete(id)
   }
 
-  /** 承接关系只显示一层：父任务标题从已完成列表里查，查不到就退回「上一步」。 */
-  const originOf = (task: Task): string | undefined => {
-    if (!task.parentTaskId) return undefined
-    const parent = tasks.completed.find(item => item.id === task.parentTaskId)
-    return parent ? parent.title : '上一步'
-  }
+  // 打开输入框后聚焦一次；不要依赖 addingTitle，否则每敲一个字光标都会被重置。
+  useEffect(() => {
+    if (!addingQuadrant) return
+    const input = addInputRefs.current[draftKeyOf(addingQuadrant)]
+    if (!input) return
+    input.focus()
+    const end = input.value.length
+    input.setSelectionRange(end, end)
+  }, [addingQuadrant, scope])
 
   const activeTasks = tasks.active.filter(task => task.scope === scope)
   const poolTasks = tasks.pool.filter(task => task.scope === scope)
   const completedTasks = tasks.completed.filter(task => task.scope === scope)
-  const recentTasks = tasks.recent.filter(item => item.task.scope === scope)
-  const selectedTask = [...tasks.active, ...tasks.pool].find(task => task.id === selectedId)
+  const selectedTask = [...tasks.active, ...tasks.pool, ...tasks.completed].find(task => task.id === selectedId)
 
   /** 拖拽刚结束的一次 click 是拖出来的，不该顺带展开详情。 */
   const rowClick = (event: ReactMouseEvent<HTMLDivElement>, task: Task) => {
@@ -79,11 +83,6 @@ export function TasksPage() {
     setSelectedId(current => current === task.id ? undefined : task.id)
   }
 
-  const deriveNext = async (title: string, bucket: 'active' | 'pool') => {
-    if (!deriving) return false
-    const ok = await tasks.create(title, bucket, deriving.id, { isUrgent: deriving.isUrgent, isImportant: deriving.isImportant }, deriving.scope)
-    return ok
-  }
 
   /** 拖到另一格＝改它的四象限。 */
   const dropIntoQuadrant = async (key: TaskQuadrant) => {
@@ -103,6 +102,24 @@ export function TasksPage() {
     await tasks.update(current.id, { isUrgent: cell.urgent, isImportant: cell.important })
   }
 
+  const draftKeyOf = (quadrant: TaskQuadrant) => `${scope}:${quadrant}`
+
+  const openQuadrantEditor = (quadrant: TaskQuadrant) => {
+    if (addingQuadrant === quadrant) return
+    if (addingQuadrant) addingDraftsRef.current[draftKeyOf(addingQuadrant)] = addingTitle
+    setAddingQuadrant(quadrant)
+    setAddingTitle(addingDraftsRef.current[draftKeyOf(quadrant)] ?? '')
+    setAddingError('')
+  }
+
+  const closeQuadrantEditor = () => {
+    if (!addingQuadrant) return
+    addingDraftsRef.current[draftKeyOf(addingQuadrant)] = addingTitle
+    setAddingQuadrant(undefined)
+    setAddingTitle('')
+    setAddingError('')
+  }
+
   const submitQuadrantTask = async (key: TaskQuadrant) => {
     const cell = TASK_QUADRANT_CELLS.find(item => item.key === key)
     const title = addingTitle.trim()
@@ -110,7 +127,14 @@ export function TasksPage() {
     setAddingBusy(true)
     const ok = await tasks.create(title, 'active', undefined, { isUrgent: cell.urgent, isImportant: cell.important }, scope)
     setAddingBusy(false)
-    if (ok) { setAddingTitle(''); setAddingQuadrant(undefined) }
+    if (ok) {
+      delete addingDraftsRef.current[draftKeyOf(key)]
+      setAddingTitle('')
+      setAddingQuadrant(undefined)
+      setAddingError('')
+    } else {
+      setAddingError('没有添加成功，请重试')
+    }
   }
 
   const startDrag = (event: ReactDragEvent<HTMLDivElement>, task: Task) => {
@@ -164,11 +188,19 @@ export function TasksPage() {
       {completedTasks.length === 0
         ? <p className='tasks-state'>还没有已完成的任务。</p>
         : <div className='tasks-completed-list'>
-          {completedTasks.map((task: Task) => <div key={task.id} className={`tasks-completed-row ${taskTintClass(task.id)}`}>
+          {completedTasks.map((task: Task) => <div
+            key={task.id}
+            className={`tasks-completed-row`}
+            role='button'
+            tabIndex={0}
+            title='查看详情'
+            onClick={() => setSelectedId(task.id)}
+            onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedId(task.id) } }}
+          >
             <button type='button' role='checkbox' aria-checked={true} aria-label={`取消完成：${task.title}`}
-              className='tasks-check is-checked' disabled={Boolean(tasks.busyId)} onClick={() => void tasks.restore(task.id)}><span /></button>
-            <span className='tasks-completed-title'>{task.title}{originOf(task) && <span className='tasks-row-origin'>承接：{originOf(task)}</span>}</span>
-            <button type='button' className='tasks-row-next' disabled={Boolean(tasks.busyId)} onClick={() => setDeriving(task)}>＋ 下一步</button>
+              className='tasks-check is-checked' disabled={Boolean(tasks.busyId)} onClick={(event) => { event.stopPropagation(); void tasks.restore(task.id) }}><span /></button>
+            <span className='tasks-completed-title'>{task.title}</span>
+            
             <span className='tasks-completed-time'>{formatCompletedAt(task.completedAt)}</span>
           </div>)}
         </div>}
@@ -177,7 +209,7 @@ export function TasksPage() {
 
   const activeRow = (task: Task) => <div
     key={task.id}
-    className={`tasks-row ${taskTintClass(task.id)} ${dragging?.id === task.id ? 'is-dragging' : ''} ${selectedId === task.id ? 'is-selected' : ''}`}
+    className={`tasks-row ${dragging?.id === task.id ? 'is-dragging' : ''} ${selectedId === task.id ? 'is-selected' : ''}`}
     draggable
     onDragStart={event => startDrag(event, task)}
     onDragEnd={endDrag}
@@ -192,7 +224,7 @@ export function TasksPage() {
       disabled={tasks.busyId === task.id}
       onClick={() => finish(task.id)}
     ><span /></button>
-    <span className='tasks-row-title'>{task.title}{originOf(task) && <span className='tasks-row-origin'>承接：{originOf(task)}</span>}</span>
+    <span className='tasks-row-title'>{task.title}</span>
     <button
       type='button'
       className='tasks-row-action'
@@ -205,13 +237,6 @@ export function TasksPage() {
       disabled={tasks.busyId === task.id}
       onClick={() => { setSelectedId(current => current === task.id ? undefined : current); void tasks.remove(task.id) }}
     >删除</button>
-  </div>
-
-  const recentRow = (task: Task) => <div key={`recent-${task.id}`} className={`tasks-row is-done ${taskTintClass(task.id)}`}>
-    <button type='button' role='checkbox' aria-checked={true} aria-label={`取消完成：${task.title}`}
-      className='tasks-check is-checked' disabled={Boolean(tasks.busyId)} onClick={() => void tasks.restore(task.id)}><span /></button>
-    <span className='tasks-row-title'>{task.title}</span>
-    <button type='button' className='tasks-row-next' disabled={Boolean(tasks.busyId)} onClick={() => setDeriving(task)}>＋ 下一步</button>
   </div>
 
   return <div className={`tasks-page ${poolOpen ? 'pool-open' : ''}`}>
@@ -228,7 +253,13 @@ export function TasksPage() {
         onDrop={event => { event.preventDefault(); void dropInto('active') }}
       >
         <div className='tasks-mode-bar'>
-          <TaskScopeSwitch value={scope} onChange={setScope} />
+          <TaskScopeSwitch value={scope} onChange={next => {
+            if (addingQuadrant) addingDraftsRef.current[draftKeyOf(addingQuadrant)] = addingTitle
+            setAddingQuadrant(undefined)
+            setAddingTitle('')
+            setAddingError('')
+            setScope(next)
+          }} />
 
           <button type='button' className='tasks-guide-button' aria-label='四象限说明' onClick={() => setGuideOpen(true)}>? 四象限怎么用</button>
         </div>
@@ -237,56 +268,64 @@ export function TasksPage() {
         {tasks.loading ? <p className='tasks-state'>正在读取任务…</p>
           : <div className='tasks-quadrants'>
             {TASK_QUADRANT_CELLS.map(cell => {
-              // 刚完成的也留在原格里，勾掉后仍能接「下一步」，3 分钟后自动消失。
-              const recentList = recentTasks.filter(item => taskQuadrant(item.task) === cell.key).map(item => item.task)
+              // 完成即归档，不再在象限里停留。
               const activeList = activeTasks.filter(task => taskQuadrant(task) === cell.key)
-              const empty = recentList.length === 0 && activeList.length === 0
+              const empty = activeList.length === 0
               return <div
                 key={cell.key}
                 className={`tasks-quadrant is-${cell.key} ${quadrantDrop === cell.key ? 'is-drop-target' : ''}`}
                 onDragOver={event => { if (dragging) { event.preventDefault(); event.stopPropagation(); setQuadrantDrop(cell.key) } }}
                 onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setQuadrantDrop(undefined) }}
                 onDrop={event => { event.preventDefault(); event.stopPropagation(); void dropIntoQuadrant(cell.key) }}
-                onClick={event => {
-                  // 点空白处＝在这一格新建；点任务卡或按钮不算。
-                  if (event.target instanceof Element && event.target.closest('.tasks-row, button, input, textarea')) return
-                  if (addingQuadrant === cell.key) return
-                  setAddingQuadrant(cell.key)
-                  setAddingTitle('')
-                }}
               >
                 <div className='tasks-quadrant-head'>
-                  <span><span className='tasks-quadrant-emoji' aria-hidden='true'>{cell.emoji}</span>{cell.label}<span className='tasks-quadrant-hint'>{cell.hint}</span></span>
-                  <span className='tasks-quadrant-tools'>
+                  <span className='tasks-quadrant-title'><span className='tasks-quadrant-emoji' aria-hidden='true'>{cell.emoji}</span>{cell.label}<span className='tasks-quadrant-hint'>{cell.hint}</span></span>
+                  <div
+                    className={`tasks-quadrant-compose ${addingQuadrant === cell.key ? 'is-open' : ''}`}
+                    onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) closeQuadrantEditor() }}
+                  >
                     <button
                       type='button'
                       className='tasks-quadrant-add'
                       aria-label={`在「${cell.label}」添加任务`}
-                      onClick={() => { setAddingQuadrant(cell.key); setAddingTitle('') }}
-                    >＋</button>
+                      aria-expanded={addingQuadrant === cell.key}
+                      onClick={() => openQuadrantEditor(cell.key)}
+                    ><span className='tasks-quadrant-add-icon' aria-hidden='true'>＋</span>新建任务</button>
+                    <div className='tasks-quadrant-form'>
+                      <input
+                        ref={element => { addInputRefs.current[`${scope}:${cell.key}`] = element }}
+                        className='tasks-quadrant-input'
+                        value={addingQuadrant === cell.key ? addingTitle : ''}
+                        maxLength={120}
+                        placeholder='添加一条任务，回车确定'
+                        aria-label={`新任务：${cell.label}`}
+                        disabled={addingBusy}
+                        onChange={event => { setAddingTitle(event.target.value); setAddingError('') }}
+                        onKeyDown={event => {
+                          if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); void submitQuadrantTask(cell.key) }
+                          if (event.key === 'Escape') { event.preventDefault(); closeQuadrantEditor() }
+                        }}
+                      />
+                      <button
+                        type='button'
+                        className='tasks-quadrant-confirm'
+                        aria-label='确定添加'
+                        disabled={addingBusy || addingQuadrant !== cell.key || !addingTitle.trim()}
+                        onClick={() => void submitQuadrantTask(cell.key)}
+                      >{addingBusy && addingQuadrant === cell.key ? '…' : '✓'}</button>
+                    </div>
+                  </div>
+                  <span className='tasks-quadrant-tools'>
                     <span className='tasks-count'>{activeList.length}</span>
                   </span>
                 </div>
-                {addingQuadrant === cell.key && <input
-                  autoFocus
-                  className='tasks-quadrant-input'
-                  value={addingTitle}
-                  maxLength={120}
-                  placeholder='回车添加，Esc 取消'
-                  disabled={addingBusy}
-                  onChange={event => setAddingTitle(event.target.value)}
-                  onKeyDown={event => {
-                    if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); void submitQuadrantTask(cell.key) }
-                    if (event.key === 'Escape') { setAddingQuadrant(undefined); setAddingTitle('') }
-                  }}
-                  onBlur={() => { if (!addingTitle.trim()) { setAddingQuadrant(undefined); setAddingTitle('') } }}
-                />}
+                {addingQuadrant === cell.key && addingError && <p className='tasks-quadrant-error'>{addingError}</p>}
                 {empty
                   ? <div className='tasks-quadrant-empty'>
                     <span className='tasks-quadrant-empty-icon' aria-hidden='true'>{cell.emoji}</span>
                     <span>{cell.motto}</span>
                   </div>
-                  : <div className='tasks-list is-chips'>{recentList.map(recentRow)}{activeList.map(activeRow)}</div>}
+                  : <div className='tasks-list is-chips'>{activeList.map(activeRow)}</div>}
               </div>
             })}
           </div>}
@@ -296,6 +335,7 @@ export function TasksPage() {
           onClose={() => setSelectedId(undefined)}
           onSave={patch => tasks.update(selectedTask.id, patch)}
           onPreview={patch => tasks.patchLocal(selectedTask.id, patch)}
+          canDelete={selectedTask.status !== 'completed'}
           onDelete={async () => { const ok = await tasks.remove(selectedTask.id); if (ok) setSelectedId(undefined) }}
         />}
       </section>
@@ -309,8 +349,11 @@ export function TasksPage() {
       title='任务池'
       onClick={() => setPoolPinned(open => !open)}
       onDragOver={event => { if (dragging?.status === 'active') { event.preventDefault(); setDropTarget('pool') } }}
+      onDragLeave={() => setDropTarget(undefined)}
       onDrop={event => { event.preventDefault(); void dropInto('pool') }}
     >{poolOpen ? '›' : '‹'}</button>
+
+    {dragging?.status === 'active' && !poolOpen && <div className='tasks-pool-drag-hint' role='status'>拖到这里移入长期</div>}
 
     <aside
       className={`tasks-panel is-pool tasks-pool-drawer ${poolOpen ? 'is-open' : ''} ${dropTarget === 'pool' ? 'is-drop-target' : ''}`}
@@ -333,7 +376,7 @@ export function TasksPage() {
           : <div className='tasks-list'>
             {poolTasks.map(task => <div
               key={task.id}
-              className={`tasks-row is-pool-row ${taskTintClass(task.id)} ${dragging?.id === task.id ? 'is-dragging' : ''}`}
+              className={`tasks-row is-pool-row ${dragging?.id === task.id ? 'is-dragging' : ''}`}
               draggable
               onDragStart={event => startDrag(event, task)}
               onDragEnd={endDrag}
@@ -359,11 +402,6 @@ export function TasksPage() {
     {completedEntry}
     {completedPanel}
     {guideOpen && <TaskQuadrantGuide onClose={() => setGuideOpen(false)} />}
-    {deriving && <TaskDeriveSheet
-      parent={deriving}
-      busy={Boolean(tasks.busyId)}
-      onClose={() => setDeriving(undefined)}
-      onCreate={deriveNext}
-    />}
+
   </div>
 }

@@ -2,18 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Task, TaskScope, TaskVisibleStatus } from '@knowledge-base/contracts'
 import { apiClient } from '../../api-client'
 
-/** 完成后的三分钟内保留删除线，可撤销；之后从今日列表消失。 */
-export const TASK_RECENT_COMPLETE_MS = 3 * 60 * 1000
-
-export interface RecentCompletedTask {
-  task: Task
-  expiresAt: number
-}
-
 export function useTasks() {
   const [tasks, setTasks] = useState<Task[]>([])
   const [completed, setCompleted] = useState<Task[]>([])
-  const [recent, setRecent] = useState<RecentCompletedTask[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState<string>()
@@ -34,14 +25,6 @@ export function useTasks() {
   }, [])
 
   useEffect(() => { void load() }, [load])
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      const now = Date.now()
-      setRecent(list => list.filter(item => item.expiresAt > now))
-    }, 1000)
-    return () => window.clearInterval(timer)
-  }, [])
 
   const create = useCallback(async (title: string, bucket: TaskVisibleStatus, parentTaskId?: string, priority?: { isUrgent: boolean; isImportant: boolean }, scope?: TaskScope) => {
     setCreating(true)
@@ -83,7 +66,6 @@ export function useTasks() {
       const task = await apiClient.completeTask(id)
       setTasks(list => list.filter(item => item.id !== id))
       setCompleted(list => [task, ...list.filter(item => item.id !== id)])
-      setRecent(list => [{ task, expiresAt: Date.now() + TASK_RECENT_COMPLETE_MS }, ...list.filter(item => item.task.id !== id)])
       return true
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '完成失败，请重试')
@@ -99,7 +81,6 @@ export function useTasks() {
       const task = await apiClient.updateTask(id, input)
       setTasks(list => list.map(item => item.id === id ? task : item))
       setCompleted(list => list.map(item => item.id === id ? task : item))
-      setRecent(list => list.map(item => item.task.id === id ? { ...item, task } : item))
       return task
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '保存失败，请重试')
@@ -119,7 +100,6 @@ export function useTasks() {
     })
     setTasks(list => list.map(item => item.id === id ? apply(item) : item))
     setCompleted(list => list.map(item => item.id === id ? apply(item) : item))
-    setRecent(list => list.map(item => item.task.id === id ? { ...item, task: apply(item.task) } : item))
   }, [])
 
   const restore = useCallback(async (id: string) => {
@@ -128,7 +108,6 @@ export function useTasks() {
     try {
       const task = await apiClient.restoreTask(id)
       setCompleted(list => list.filter(item => item.id !== id))
-      setRecent(list => list.filter(item => item.task.id !== id))
       setTasks(list => [task, ...list])
       return true
     } catch (cause) {
@@ -157,5 +136,5 @@ export function useTasks() {
   const active = useMemo(() => tasks.filter(task => task.status === 'active'), [tasks])
   const pool = useMemo(() => tasks.filter(task => task.status === 'pool'), [tasks])
 
-  return { active, pool, completed, recent, loading, error, busyId, creating, create, claim, abandon, complete, restore, remove, update, patchLocal, reload: load }
+  return { active, pool, completed, loading, error, busyId, creating, create, claim, abandon, complete, restore, remove, update, patchLocal, reload: load }
 }

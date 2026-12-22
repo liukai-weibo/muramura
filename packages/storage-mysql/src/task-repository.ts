@@ -11,13 +11,14 @@ type TaskRow = RowDataPacket & {
   is_urgent: number
   is_important: number
   detail: string | null
+  detail_line_stamps: string | string[] | null
   status: string
   completed_at: string | Date | null
   created_at: string | Date
   updated_at: string | Date
 }
 
-const TASK_COLUMNS = 'id, title, scope, parent_task_id, is_urgent, is_important, detail, status, completed_at, created_at, updated_at'
+const TASK_COLUMNS = 'id, title, scope, parent_task_id, is_urgent, is_important, detail, detail_line_stamps, status, completed_at, created_at, updated_at'
 
 const iso = (value: string | Date): string => {
   if (value instanceof Date) return value.toISOString()
@@ -25,6 +26,16 @@ const iso = (value: string | Date): string => {
 }
 
 const sqlDate = (value: string): string => value.replace('T', ' ').replace('Z', '')
+
+const parseStamps = (raw: string | string[]): string[] | undefined => {
+  try {
+    const value: unknown = typeof raw === 'string' ? JSON.parse(raw) : raw
+    if (!Array.isArray(value)) return undefined
+    return value.filter((item): item is string => typeof item === 'string')
+  } catch {
+    return undefined
+  }
+}
 
 const mapTask = (row: TaskRow): Task => ({
   id: row.id,
@@ -34,6 +45,7 @@ const mapTask = (row: TaskRow): Task => ({
   isUrgent: Boolean(row.is_urgent),
   isImportant: Boolean(row.is_important),
   ...(row.detail ? { detail: row.detail } : {}),
+  ...(row.detail_line_stamps !== null ? { detailLineStamps: parseStamps(row.detail_line_stamps) ?? [] } : {}),
   status: row.status as TaskStatus,
   ...(row.completed_at ? { completedAt: iso(row.completed_at) } : {}),
   createdAt: iso(row.created_at),
@@ -71,8 +83,8 @@ export class MySqlTaskRepository implements TaskRepository, TaskBackupStore {
     const id = crypto.randomUUID()
     const now = new Date().toISOString()
     await this.pool.execute(
-      'INSERT INTO tasks (id, owner_user_id, title, scope, parent_task_id, is_urgent, is_important, detail, status, completed_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)',
-      [id, this.scope.userId, input.title, input.scope === 'life' ? 'life' : 'work', input.parentTaskId ?? null, input.isUrgent ? 1 : 0, input.isImportant === false ? 0 : 1, input.detail ?? null, input.bucket, sqlDate(now), sqlDate(now)],
+      'INSERT INTO tasks (id, owner_user_id, title, scope, parent_task_id, is_urgent, is_important, detail, detail_line_stamps, status, completed_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)',
+      [id, this.scope.userId, input.title, input.scope === 'life' ? 'life' : 'work', input.parentTaskId ?? null, input.isUrgent ? 1 : 0, input.isImportant === false ? 0 : 1, input.detail ?? null, null, input.bucket, sqlDate(now), sqlDate(now)],
     )
     return {
       id, title: input.title, scope: input.scope === 'life' ? 'life' : 'work',
@@ -91,6 +103,7 @@ export class MySqlTaskRepository implements TaskRepository, TaskBackupStore {
     if (input.scope !== undefined) { sets.push('scope = ?'); params.push(input.scope) }
     // 详情清空写 NULL，避免留下空字符串与「没填」两种语义。
     if (input.detail !== undefined) { sets.push('detail = ?'); params.push(input.detail.trim() ? input.detail : null) }
+    if (input.detailLineStamps !== undefined) { sets.push('detail_line_stamps = ?'); params.push(input.detailLineStamps.length ? JSON.stringify(input.detailLineStamps) : null) }
     if (input.isUrgent !== undefined) { sets.push('is_urgent = ?'); params.push(input.isUrgent ? 1 : 0) }
     if (input.isImportant !== undefined) { sets.push('is_important = ?'); params.push(input.isImportant ? 1 : 0) }
     if (sets.length === 0) return this.get(id)
@@ -127,7 +140,7 @@ export class MySqlTaskRepository implements TaskRepository, TaskBackupStore {
       await connection.execute('DELETE FROM tasks WHERE owner_user_id = ?', [this.scope.userId])
       for (const task of tasks) {
         await connection.execute(
-          'INSERT INTO tasks (id, owner_user_id, title, scope, parent_task_id, is_urgent, is_important, detail, status, completed_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          'INSERT INTO tasks (id, owner_user_id, title, scope, parent_task_id, is_urgent, is_important, detail, detail_line_stamps, status, completed_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
           [
             task.id,
             this.scope.userId,
@@ -137,6 +150,7 @@ export class MySqlTaskRepository implements TaskRepository, TaskBackupStore {
             task.isUrgent ? 1 : 0,
             task.isImportant ? 1 : 0,
             task.detail ?? null,
+            task.detailLineStamps?.length ? JSON.stringify(task.detailLineStamps) : null,
             task.status,
             task.status === 'completed' ? sqlDate(task.completedAt ?? task.updatedAt) : null,
             sqlDate(task.createdAt),

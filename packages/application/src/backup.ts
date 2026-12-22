@@ -25,6 +25,7 @@ import {
   type BackupDataV16,
   type BackupDataV17,
   type BackupDataV18,
+  type BackupDataV19,
   type BackupDocument,
   type BackupRepository,
   type ItemStatusEvent,
@@ -155,7 +156,7 @@ export function parseAndValidateBackup(input: string, newId: () => string = crea
   try { value = JSON.parse(input) }
   catch { throw invalidBackup('备份文件不是有效的 JSON') }
   if (!isRecord(value) || value.format !== 'knowledge-base-backup') throw invalidBackup('这不是本系统的备份文件')
-  if (value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== 4 && value.version !== 5 && value.version !== 6 && value.version !== 7 && value.version !== 8 && value.version !== 9 && value.version !== 10 && value.version !== 11 && value.version !== 12 && value.version !== 13 && value.version !== 14 && value.version !== 15 && value.version !== 16 && value.version !== 17 && value.version !== 18) throw invalidBackup(`不支持的备份版本：${String(value.version)}`)
+  if (value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== 4 && value.version !== 5 && value.version !== 6 && value.version !== 7 && value.version !== 8 && value.version !== 9 && value.version !== 10 && value.version !== 11 && value.version !== 12 && value.version !== 13 && value.version !== 14 && value.version !== 15 && value.version !== 16 && value.version !== 17 && value.version !== 18 && value.version !== 19) throw invalidBackup(`不支持的备份版本：${String(value.version)}`)
   if (!isRecord(value.data)) throw invalidBackup('备份缺少 data 数据区')
 
   const requiredCollectionNames = ['items', 'reviews', 'methods', 'methodEvidence', 'itemLinks'] as const
@@ -194,7 +195,9 @@ export function parseAndValidateBackup(input: string, newId: () => string = crea
     ? value.data.methodTombstones as MethodTombstone[]
     : []
   const normalizedData: BackupData = { ...rawDocument.data, methodVersions, methodApplications, itemStatusEvents, methodTombstones: parsedMethodTombstones }
-  const document: BackupDocument = value.version === 18
+  const document: BackupDocument = value.version === 19
+    ? { ...rawDocument, version: 19, data: { ...normalizedData, explorationTracks: value.data.explorationTracks as BackupDataV3['explorationTracks'], dailyNotes: Array.isArray(value.data.dailyNotes) ? value.data.dailyNotes as BackupDataV19['dailyNotes'] : [], dailyNoteEntries: Array.isArray(value.data.dailyNoteEntries) ? value.data.dailyNoteEntries as BackupDataV19['dailyNoteEntries'] : [], moodEntries: Array.isArray(value.data.moodEntries) ? value.data.moodEntries as BackupDataV19['moodEntries'] : [], mealEntries: Array.isArray(value.data.mealEntries) ? value.data.mealEntries as BackupDataV19['mealEntries'] : [], dailySummaries: Array.isArray(value.data.dailySummaries) ? value.data.dailySummaries as BackupDataV19['dailySummaries'] : [], dailyDietRecommendations: Array.isArray(value.data.dailyDietRecommendations) ? value.data.dailyDietRecommendations as BackupDataV19['dailyDietRecommendations'] : [], homeAiCards: Array.isArray(value.data.homeAiCards) ? value.data.homeAiCards as BackupDataV19['homeAiCards'] : [], homeAiCardCaches: Array.isArray(value.data.homeAiCardCaches) ? value.data.homeAiCardCaches as BackupDataV19['homeAiCardCaches'] : [], sleepEntries: Array.isArray(value.data.sleepEntries) ? value.data.sleepEntries as BackupDataV19['sleepEntries'] : [], tasks: Array.isArray(value.data.tasks) ? value.data.tasks as BackupDataV19['tasks'] : [] } }
+    : value.version === 18
     ? { ...rawDocument, version: 18, data: { ...normalizedData, explorationTracks: value.data.explorationTracks as BackupDataV3['explorationTracks'], dailyNotes: Array.isArray(value.data.dailyNotes) ? value.data.dailyNotes as BackupDataV18['dailyNotes'] : [], dailyNoteEntries: Array.isArray(value.data.dailyNoteEntries) ? value.data.dailyNoteEntries as BackupDataV18['dailyNoteEntries'] : [], moodEntries: Array.isArray(value.data.moodEntries) ? value.data.moodEntries as BackupDataV18['moodEntries'] : [], mealEntries: Array.isArray(value.data.mealEntries) ? value.data.mealEntries as BackupDataV18['mealEntries'] : [], dailySummaries: Array.isArray(value.data.dailySummaries) ? value.data.dailySummaries as BackupDataV18['dailySummaries'] : [], dailyDietRecommendations: Array.isArray(value.data.dailyDietRecommendations) ? value.data.dailyDietRecommendations as BackupDataV18['dailyDietRecommendations'] : [], homeAiCards: Array.isArray(value.data.homeAiCards) ? value.data.homeAiCards as BackupDataV18['homeAiCards'] : [], homeAiCardCaches: Array.isArray(value.data.homeAiCardCaches) ? value.data.homeAiCardCaches as BackupDataV18['homeAiCardCaches'] : [], sleepEntries: Array.isArray(value.data.sleepEntries) ? value.data.sleepEntries as BackupDataV18['sleepEntries'] : [], tasks: Array.isArray(value.data.tasks) ? value.data.tasks as BackupDataV18['tasks'] : [] } }
     : value.version === 17
     ? { ...rawDocument, version: 17, data: { ...normalizedData, explorationTracks: value.data.explorationTracks as BackupDataV3['explorationTracks'], dailyNotes: Array.isArray(value.data.dailyNotes) ? value.data.dailyNotes as BackupDataV17['dailyNotes'] : [], dailyNoteEntries: Array.isArray(value.data.dailyNoteEntries) ? value.data.dailyNoteEntries as BackupDataV17['dailyNoteEntries'] : [], moodEntries: Array.isArray(value.data.moodEntries) ? value.data.moodEntries as BackupDataV17['moodEntries'] : [], mealEntries: Array.isArray(value.data.mealEntries) ? value.data.mealEntries as BackupDataV17['mealEntries'] : [], dailySummaries: Array.isArray(value.data.dailySummaries) ? value.data.dailySummaries as BackupDataV17['dailySummaries'] : [], dailyDietRecommendations: Array.isArray(value.data.dailyDietRecommendations) ? value.data.dailyDietRecommendations as BackupDataV17['dailyDietRecommendations'] : [], homeAiCards: Array.isArray(value.data.homeAiCards) ? value.data.homeAiCards as BackupDataV17['homeAiCards'] : [], homeAiCardCaches: Array.isArray(value.data.homeAiCardCaches) ? value.data.homeAiCardCaches as BackupDataV17['homeAiCardCaches'] : [], sleepEntries: Array.isArray(value.data.sleepEntries) ? value.data.sleepEntries as BackupDataV17['sleepEntries'] : [], tasks: Array.isArray(value.data.tasks) ? value.data.tasks as BackupDataV17['tasks'] : [] } }
@@ -372,7 +375,7 @@ export function parseAndValidateBackup(input: string, newId: () => string = crea
       }
     }
   }
-  if (document.version === 14 || document.version === 15 || document.version === 16 || document.version === 17 || document.version === 18) {
+  if (document.version === 14 || document.version === 15 || document.version === 16 || document.version === 17 || document.version === 18 || document.version === 19) {
     const tasks = document.data.tasks
     if (!Array.isArray(value.data.tasks)) throw invalidBackup('备份缺少任务数据')
     const taskIds = new Set<string>()
@@ -386,6 +389,7 @@ export function parseAndValidateBackup(input: string, newId: () => string = crea
       if (task.isImportant !== undefined && typeof task.isImportant !== 'boolean') throw invalidBackup('任务重要标记无效')
       if (task.detail !== undefined && (typeof task.detail !== 'string' || task.detail.length > 2000)) throw invalidBackup('任务详情无效')
       if (task.scope !== undefined && task.scope !== 'work' && task.scope !== 'life') throw invalidBackup('任务工作/生活分类无效')
+      if (task.detailLineStamps !== undefined && (!Array.isArray(task.detailLineStamps) || task.detailLineStamps.some((stamp: unknown) => typeof stamp !== 'string' || Number.isNaN(Date.parse(stamp))))) throw invalidBackup('任务详情行时间无效')
       if (task.status === 'completed') {
         if (!isTimestamp(task.completedAt)) throw invalidBackup('已完成任务缺少完成时间')
       } else if (task.completedAt !== undefined) {
@@ -462,6 +466,14 @@ export function parseAndValidateBackup(input: string, newId: () => string = crea
       },
     } as BackupDocument
   }
+  // V19 只给任务详情加了可选的逐行时间，旧数据升级时留空即可。
+  if (normalized.version === 18) {
+    normalized = {
+      ...normalized,
+      version: 19,
+      data: { ...normalized.data },
+    } as BackupDocument
+  }
   return normalized
 }
 
@@ -490,7 +502,7 @@ export class BackupApplicationService {
     if (this.tasks && 'explorationTracks' in data) (data as BackupDataV14).tasks = await this.tasks.exportBackup()
     return {
       format: 'knowledge-base-backup',
-      version: 'tasks' in data ? 18 : 'sleepEntries' in data ? 13 : 'dailyNoteEntries' in data ? 11 : 'homeAiCards' in data ? 10 : 'dailyDietRecommendations' in data ? 9 : 'dailySummaries' in data ? 8 : 'mealEntries' in data ? 7 : 'moodEntries' in data ? 6 : 'dailyNotes' in data ? 5 : 'explorationTracks' in data ? 3 : 2,
+      version: 'tasks' in data ? 19 : 'sleepEntries' in data ? 13 : 'dailyNoteEntries' in data ? 11 : 'homeAiCards' in data ? 10 : 'dailyDietRecommendations' in data ? 9 : 'dailySummaries' in data ? 8 : 'mealEntries' in data ? 7 : 'moodEntries' in data ? 6 : 'dailyNotes' in data ? 5 : 'explorationTracks' in data ? 3 : 2,
       exportedAt: new Date().toISOString(),
       appVersion: '0.1.0',
       data,

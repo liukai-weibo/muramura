@@ -74,6 +74,8 @@ export interface BackupDataV16 extends BackupDataV15 {}
 export interface BackupDataV17 extends BackupDataV16 {}
 /** V18：任务分工作/生活两套看板。 */
 export interface BackupDataV18 extends BackupDataV17 {}
+/** V19：任务详情带逐行时间戳。 */
+export interface BackupDataV19 extends BackupDataV18 {}
 
 export interface BackupDocumentV1 {
   format: 'knowledge-base-backup'
@@ -113,10 +115,11 @@ export interface BackupDocumentV15 { format: 'knowledge-base-backup'; version: 1
 export interface BackupDocumentV16 { format: 'knowledge-base-backup'; version: 16; exportedAt: string; appVersion: string; data: BackupDataV16 }
 export interface BackupDocumentV17 { format: 'knowledge-base-backup'; version: 17; exportedAt: string; appVersion: string; data: BackupDataV17 }
 export interface BackupDocumentV18 { format: 'knowledge-base-backup'; version: 18; exportedAt: string; appVersion: string; data: BackupDataV18 }
+export interface BackupDocumentV19 { format: 'knowledge-base-backup'; version: 19; exportedAt: string; appVersion: string; data: BackupDataV19 }
 
-export type BackupDocument = BackupDocumentV1 | BackupDocumentV2 | BackupDocumentV3 | BackupDocumentV4 | BackupDocumentV5 | BackupDocumentV6 | BackupDocumentV7 | BackupDocumentV8 | BackupDocumentV9 | BackupDocumentV10 | BackupDocumentV11 | BackupDocumentV12 | BackupDocumentV13 | BackupDocumentV14 | BackupDocumentV15 | BackupDocumentV16 | BackupDocumentV17 | BackupDocumentV18
+export type BackupDocument = BackupDocumentV1 | BackupDocumentV2 | BackupDocumentV3 | BackupDocumentV4 | BackupDocumentV5 | BackupDocumentV6 | BackupDocumentV7 | BackupDocumentV8 | BackupDocumentV9 | BackupDocumentV10 | BackupDocumentV11 | BackupDocumentV12 | BackupDocumentV13 | BackupDocumentV14 | BackupDocumentV15 | BackupDocumentV16 | BackupDocumentV17 | BackupDocumentV18 | BackupDocumentV19
 
 export interface BackupRepository {
-  exportData(): Promise<BackupData | BackupDataV3 | BackupDataV4 | BackupDataV5 | BackupDataV6 | BackupDataV7 | BackupDataV8 | BackupDataV9 | BackupDataV10 | BackupDataV11 | BackupDataV12 | BackupDataV13 | BackupDataV14 | BackupDataV15 | BackupDataV16 | BackupDataV17 | BackupDataV18>
-  replaceData(data: BackupData | BackupDataV3 | BackupDataV4 | BackupDataV5 | BackupDataV6 | BackupDataV7 | BackupDataV8 | BackupDataV9 | BackupDataV10 | BackupDataV11 | BackupDataV12 | BackupDataV13 | BackupDataV14 | BackupDataV15 | BackupDataV16 | BackupDataV17 | BackupDataV18): Promise<void>
+  exportData(): Promise<BackupData | BackupDataV3 | BackupDataV4 | BackupDataV5 | BackupDataV6 | BackupDataV7 | BackupDataV8 | BackupDataV9 | BackupDataV10 | BackupDataV11 | BackupDataV12 | BackupDataV13 | BackupDataV14 | BackupDataV15 | BackupDataV16 | BackupDataV17 | BackupDataV18 | BackupDataV19>
+  replaceData(data: BackupData | BackupDataV3 | BackupDataV4 | BackupDataV5 | BackupDataV6 | BackupDataV7 | BackupDataV8 | BackupDataV9 | BackupDataV10 | BackupDataV11 | BackupDataV12 | BackupDataV13 | BackupDataV14 | BackupDataV15 | BackupDataV16 | BackupDataV17 | BackupDataV18 | BackupDataV19): Promise<void>
 }

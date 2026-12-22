@@ -14,6 +14,7 @@ const taskSchema = z.object({
   isUrgent: z.boolean(),
   isImportant: z.boolean(),
   detail: z.string().optional(),
+  detailLineStamps: z.array(z.string()).optional(),
   completedAt: z.string().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),

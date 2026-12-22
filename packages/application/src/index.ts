@@ -13,6 +13,7 @@ export {
 } from './access'
 export { BackupApplicationService, parseAndValidateBackup } from './backup'
 export { TaskApplicationService } from './tasks'
+export { alignDetailLineStamps, splitDetailLines } from './task-detail-lines'
 export {
   ExplorationTrackApplicationService,
   ItemApplicationService,

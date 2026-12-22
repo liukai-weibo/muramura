@@ -67,7 +67,7 @@ const documentWith = (version: number, tasks?: unknown[]) => ({
 describe('backup V14 tasks', () => {
   it('exports the current version with tasks', async () => {
     const backup = await buildService(stubTasks([task, completed]).store).createBackup()
-    expect(backup.version).toBe(18)
+    expect(backup.version).toBe(19)
     expect((backup as { data: { tasks: Task[] } }).data.tasks).toHaveLength(2)
   })
 
@@ -83,7 +83,7 @@ describe('backup V14 tasks', () => {
 
   it('upgrades a V13 backup to V15 with an empty task list', async () => {
     const parsed = buildService(stubTasks().store).parseAndValidate(JSON.stringify(documentWith(13)))
-    expect(parsed.version).toBe(18)
+    expect(parsed.version).toBe(19)
     expect((parsed as { data: { tasks: Task[] } }).data.tasks).toEqual([])
   })
 

@@ -44,7 +44,7 @@ const baseCollections = {
 describe('backup V18 task scope', () => {
   it('exports version 18 with work/life scope', async () => {
     const backup = await service(stubTasks([task]).store).createBackup()
-    expect(backup.version).toBe(18)
+    expect(backup.version).toBe(19)
     const tasks = (backup as unknown as { data: { tasks: Task[] } }).data.tasks
     expect(tasks[0]).toMatchObject({ scope: 'life' })
   })
@@ -56,7 +56,7 @@ describe('backup V18 task scope', () => {
       data: { ...baseCollections, tasks: [{ id: 'task-1', title: '旧任务', status: 'active', isUrgent: false, isImportant: true, createdAt: task.createdAt, updatedAt: task.updatedAt }] },
     }
     const parsed = service(stubTasks().store).parseAndValidate(JSON.stringify(legacy))
-    expect(parsed.version).toBe(18)
+    expect(parsed.version).toBe(19)
     const tasks = (parsed as unknown as { data: { tasks: Task[] } }).data.tasks
     expect(tasks[0]!.scope).toBe('work')
   })

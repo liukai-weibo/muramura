@@ -9,6 +9,7 @@ import type {
 import { TASK_DETAIL_MAX_LENGTH, TASK_TITLE_MAX_LENGTH, isTaskScope, isVisibleTaskStatus } from '@knowledge-base/contracts'
 import { BusinessError } from '@knowledge-base/domain'
 import { safeAuditRecord } from './audit'
+import { alignDetailLineStamps } from './task-detail-lines'
 
 function invalid(message: string): BusinessError {
   return new BusinessError('TASK_INVALID', message)
@@ -68,13 +69,14 @@ export class TaskApplicationService {
 
   /** 改标题、详情或四象限，只写传进来的字段。 */
   async update(id: string, input: { title?: unknown; detail?: unknown; isUrgent?: unknown; isImportant?: unknown; scope?: unknown }): Promise<Task> {
-    await this.requireTask(id)
+    const task = await this.requireTask(id)
     const patch: TaskUpdateInput = {}
     if (input.title !== undefined) patch.title = requireTitle(input.title)
     if (input.detail !== undefined) {
       if (typeof input.detail !== 'string') throw invalid('任务详情无效')
       if (input.detail.length > TASK_DETAIL_MAX_LENGTH) throw invalid(`任务详情不能超过 ${TASK_DETAIL_MAX_LENGTH} 个字`)
       patch.detail = input.detail
+      patch.detailLineStamps = alignDetailLineStamps(task.detail ?? '', task.detailLineStamps, input.detail, new Date().toISOString())
     }
     if (input.isUrgent !== undefined) {
       if (typeof input.isUrgent !== 'boolean') throw invalid('紧急标记无效')

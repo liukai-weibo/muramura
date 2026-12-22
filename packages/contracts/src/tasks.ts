@@ -27,6 +27,8 @@ export interface Task {
   isImportant: boolean
   /** 任务详情；默认折叠，点开后才展开编辑。 */
   detail?: string
+  /** 与 detail 的行一一对应：每行最后一次变化的时间。 */
+  detailLineStamps?: string[]
   status: TaskStatus
   /** 仅 completed 有值。 */
   completedAt?: string
@@ -56,6 +58,7 @@ export interface TaskUpdateInput {
   title?: string
   scope?: TaskScope
   detail?: string
+  detailLineStamps?: string[]
   isUrgent?: boolean
   isImportant?: boolean
 }
